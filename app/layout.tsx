@@ -1,0 +1,27 @@
+import type { Metadata } from 'next';
+import { ClerkProvider } from '@clerk/nextjs';
+// Fonts are bundled with the site (no outside requests).
+import '@fontsource/lilita-one/400.css';
+import '@fontsource/caveat/700.css';
+import '@fontsource/raleway/400.css';
+import '@fontsource/raleway/500.css';
+import '@fontsource/raleway/600.css';
+import '@fontsource/raleway/700.css';
+import '@fontsource/raleway/800.css';
+import './globals.css';
+
+export const metadata: Metadata = {
+  title: 'Totally Teens · Summer camp for Bais Yaakov girls in RBS',
+  description: 'Exciting trips, a fun-packed overnight and awesome activities for girls finishing 6th, 7th and 8th grade.',
+  icons: { icon: '/img/logo.png' },
+};
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <ClerkProvider appearance={{ variables: { colorPrimary: '#D6367F', fontFamily: 'Raleway, sans-serif', borderRadius: '12px' } }}>
+      <html lang="en">
+        <body>{children}</body>
+      </html>
+    </ClerkProvider>
+  );
+}

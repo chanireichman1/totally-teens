@@ -1,0 +1,32 @@
+/* Homepage only */
+@keyframes rise { from { opacity: 0; transform: translateY(28px); } }
+@keyframes float { 50% { transform: translateY(-12px); } }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes flow { to { transform: translateX(-50%); } }
+@keyframes fromL { from { opacity: 0; transform: translateX(-80px); } }
+@keyframes fromR { from { opacity: 0; transform: translateX(80px); } }
+@keyframes zoom { from { opacity: 0; transform: scale(.86); } }
+@keyframes pop { from { opacity: 0; transform: translateY(40px) scale(.94); } }
+@keyframes drift { to { transform: translateY(-90px); } }
+@keyframes driftB { to { transform: translateY(60px); } }
+.in1 { animation: rise .8s ease-out both } .in2 { animation: rise .8s .15s ease-out both } .in3 { animation: rise .8s .3s ease-out both } .in4 { animation: rise .8s .45s ease-out both }
+.float { animation: float 6s ease-in-out infinite } .float2 { animation: float 7s 1s ease-in-out infinite }
+.spin { animation: spin 24s linear infinite } .flow { animation: flow 28s linear infinite }
+.lift { transition: transform .3s ease, box-shadow .3s ease } .lift:hover { transform: translateY(-6px); box-shadow: 0 24px 48px rgba(31,42,107,.16) !important; }
+@supports (animation-timeline: view()) {
+  .reveal, .fl, .fr, .zm, .pp { animation-timing-function: cubic-bezier(.2,.7,.2,1); animation-fill-mode: both; animation-timeline: view(); animation-range: entry 0% cover 28%; }
+  .reveal { animation-name: rise } .fl { animation-name: fromL } .fr { animation-name: fromR } .pp { animation-name: pop }
+  .zm { animation-name: zoom; animation-range: entry 0% cover 40%; }
+  .pp:nth-child(2) { animation-range: entry 8% cover 34% } .pp:nth-child(3) { animation-range: entry 16% cover 40% } .pp:nth-child(4) { animation-range: entry 24% cover 46% }
+  .para { animation: drift linear both; animation-timeline: scroll(root); animation-range: 0 900px; }
+  .paraB { animation: driftB linear both; animation-timeline: scroll(root); animation-range: 0 900px; }
+}
+.home section { padding: 104px 6%; }
+.home h2.sec { font-family: var(--display); font-weight: 400; font-size: 52px; color: var(--navy); text-align: center; }
+.hero h1 { font-family: var(--display); font-weight: 400; font-size: clamp(72px, 9vw, 112px); line-height: .92; color: var(--pink); }
+.prog { background: #fff; border-radius: 24px; overflow: hidden; box-shadow: var(--shadow); display: flex; flex-direction: column; }
+.prog dl { margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 24px; border-top: 1px solid #EEF0F7; padding-top: 22px; }
+.prog dt { font-size: 13px; color: var(--muted); font-weight: 600; } .prog dd { margin: 2px 0 0; font-weight: 700; font-size: 17px; }
+.stepcard { border-radius: 24px; padding: 36px; display: flex; flex-direction: column; gap: 12px; }
+.stepnum { width: 52px; height: 52px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-family: var(--display); font-size: 24px; }
+@media (max-width: 800px) { .home section { padding: 64px 5%; } .home h2.sec { font-size: 38px; } .steps3 { grid-template-columns: 1fr !important; } }
