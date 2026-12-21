@@ -113,3 +113,6 @@ h1, h2, h3 { margin: 0; }
   .page-title { font-size: 34px; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+.tabs { display: flex; gap: 6px; background: #EEF0F7; padding: 4px; border-radius: 12px; }
+.tabs a { padding: 8px 14px; border-radius: 9px; font-weight: 700; font-size: 14px; color: var(--muted); text-decoration: none; }
+.tabs a.on { background: #fff; color: var(--navy); box-shadow: 0 1px 3px rgba(20,30,80,.12); }

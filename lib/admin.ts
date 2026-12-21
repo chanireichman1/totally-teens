@@ -23,3 +23,9 @@ export async function seasonRegistrations() {
   const byGrade = GRADES.map((g) => ({ grade: g, count: active.filter((r) => r.reg.fields.Grade === g).length, in: active.filter((r) => r.reg.fields.Grade === g && r.reg.fields.Status === 'In').length }));
   return { season, rows, active, bunks, byGrade };
 }
+
+/** Records in any table linked to the active season through its "Season" field. */
+export async function seasonLinked(table: string, seasonName: string, sort?: { field: string; direction?: 'asc' | 'desc' }[]) {
+  const { list, q } = await import('./airtable');
+  return list(table, { filterByFormula: `FIND(${q(seasonName)}, ARRAYJOIN({Season}))`, sort });
+}

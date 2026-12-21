@@ -4,8 +4,8 @@ import { usePathname } from 'next/navigation';
 import { UserButton } from '@clerk/nextjs';
 
 const ITEMS = [
-  ['/admin', 'Overview'], ['/admin/registrations', 'Registrations'], ['/admin/schedule', 'Schedule'], ['/admin/announcements', 'Announcements'],
-  ['/admin/photos', 'Photos'], ['/admin/staff', 'Staff'], ['/admin/seasons', 'Seasons & settings'],
+  ['/admin', 'Overview'], ['/admin/registrations', 'Registrations'], ['/admin/families', 'Families'], ['/admin/payments', 'Payments'], ['/admin/schedule', 'Schedule'], ['/admin/announcements', 'Announcements'],
+  ['/admin/photos', 'Photos'], ['/admin/staff', 'Staff'], ['/admin/shopping', 'Shopping'], ['/admin/tasks', 'Tasks'], ['/admin/seasons', 'Seasons & settings'],
 ];
 
 export default function AdminNav({ season }: { season: string }) {

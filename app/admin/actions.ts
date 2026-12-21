@@ -189,3 +189,52 @@ export async function addBunk(fd: FormData) {
   await create('Bunks', { 'Bunk Name': s(fd, 'name'), Grade: grade, Program: grade.startsWith('8') ? 'Totally Teens Beyond' : 'Totally Teens', Season: [season.id] });
   refresh();
 }
+
+/* ---------- Families ---------- */
+export async function saveFamilyNotes(fd: FormData) {
+  await director();
+  const id = s(fd, 'family');
+  if (!isId(id)) return;
+  await update('Families', id, { Notes: s(fd, 'notes') });
+  refresh();
+}
+
+/* ---------- Shopping ---------- */
+export async function saveItem(fd: FormData) {
+  await director();
+  const season = await getActiveSeason();
+  if (!season) throw new Error('No active season');
+  const id = s(fd, 'id');
+  const fields: Record<string, any> = {};
+  if (fd.has('item')) fields.Item = s(fd, 'item');
+  if (fd.has('qty')) fields.Quantity = s(fd, 'qty') ? Number(s(fd, 'qty')) : null;
+  if (fd.has('cost')) fields.Cost = s(fd, 'cost') ? Number(s(fd, 'cost')) : null;
+  if (fd.has('notes')) fields.Notes = s(fd, 'notes');
+  if (fd.has('status')) { fields.Status = s(fd, 'status'); fields.Done = s(fd, 'status') === 'Arrived'; }
+  if (isId(id)) await update('To Order', id, fields);
+  else {
+    if (!fields.Item) throw new Error('Item name required');
+    await create('To Order', { Status: 'To buy', ...fields, Season: [season.id] });
+  }
+  refresh();
+}
+
+/* ---------- Tasks ---------- */
+export async function saveTask(fd: FormData) {
+  await director();
+  const season = await getActiveSeason();
+  if (!season) throw new Error('No active season');
+  const id = s(fd, 'id');
+  const fields: Record<string, any> = {};
+  if (fd.has('task')) fields.Task = s(fd, 'task');
+  if (fd.has('due')) fields.Due = s(fd, 'due') || null;
+  if (fd.has('owner')) fields.Owner = s(fd, 'owner');
+  if (fd.has('notes')) fields.Notes = s(fd, 'notes');
+  if (fd.has('status')) fields.Status = s(fd, 'status');
+  if (isId(id)) await update('Tasks', id, fields);
+  else {
+    if (!fields.Task) throw new Error('Task required');
+    await create('Tasks', { Status: 'To do', ...fields, Season: [season.id] });
+  }
+  refresh();
+}
