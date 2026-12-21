@@ -1,14 +1,66 @@
+import AutoSelect from '@/components/AutoSelect';
 import { seasonRegistrations } from '@/lib/admin';
-import { GRADES, shortGrade } from '@/lib/data';
+import { GRADES, shortGrade, byIds } from '@/lib/data';
 import { statusPill } from '@/components/StatusSteps';
 import { recordPayment, setRegistration } from '../actions';
 import { nis } from '@/lib/format';
 
-export default async function Registrations({ searchParams }: { searchParams: Promise<{ grade?: string; status?: string; q?: string }> }) {
+export default async function Registrations({ searchParams }: { searchParams: Promise<{ grade?: string; status?: string; q?: string; view?: string }> }) {
   const sp = await searchParams;
   const data = await seasonRegistrations();
   if (!data) return <h1 className="page-title">No active season</h1>;
   const { season, rows, bunks } = data;
+  const view = sp.view || 'current';
+  const tabs = (
+    <div className="tabs" style={{ alignSelf: 'flex-start' }}>
+      <a href="?view=current" className={view === 'current' ? 'on' : ''}>Current campers</a>
+      <a href="?view=all" className={view === 'all' ? 'on' : ''}>All applications</a>
+    </div>
+  );
+  if (view === 'current') {
+    const counselors = await byIds('Staff', bunks.flatMap((b) => b.fields.Counselors || []));
+    const inRows = rows.filter((r) => r.reg.fields.Status === 'In');
+    const groups = [...bunks.sort((a, b) => String(a.fields['Bunk Name']).localeCompare(String(b.fields['Bunk Name']))).map((b) => ({ id: b.id, name: b.fields['Bunk Name'] as string, staff: counselors.filter((c) => (b.fields.Counselors || []).includes(c.id)), rows: inRows.filter((r) => r.bunk?.id === b.id) })),
+      { id: 'none', name: 'Not in a bunk yet', staff: [], rows: inRows.filter((r) => !r.bunk) }].filter((g) => g.id !== 'none' || g.rows.length);
+    const tel = (p?: string) => (p ? <a href={`tel:${String(p).replace(/[^\d+]/g, '')}`}>{p}</a> : <span className="muted">—</span>);
+    return (
+      <>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+          <h1 className="page-title" style={{ fontSize: 40 }}>Campers</h1>{tabs}
+        </div>
+        <p className="muted" style={{ margin: 0 }}>{inRows.length} girls are in for {season.fields.Season}. Girls whose deposit is still pending are under All applications.</p>
+        {groups.map((g) => (
+          <section key={g.id} className="card" style={{ padding: 0 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', padding: '18px 22px 0', gap: 10, flexWrap: 'wrap' }}>
+              <h2 style={{ margin: 0 }}>{g.name} <span className="muted" style={{ fontSize: 16 }}>· {g.rows.length} {g.rows.length === 1 ? "girl" : "girls"}</span></h2>
+              <span className="muted" style={{ fontSize: 14 }}>{g.staff.map((c) => `${c.fields['Full Name']} ${c.fields.Phone || ''}`).join(' · ') || (g.id === 'none' ? 'Set a bunk under All applications' : 'No counselors yet')}</span>
+            </div>
+            <div className="tbl-wrap"><table className="tbl">
+              <thead><tr><th>#</th><th>CAMPER</th><th>GRADE</th><th>SCHOOL</th><th>MOTHER</th><th>FATHER</th><th>MEDICAL</th><th>T-SHIRT</th><th>OWES</th></tr></thead>
+              <tbody>{g.rows.sort((a, b) => String(a.camper?.fields['Camper Name']).localeCompare(String(b.camper?.fields['Camper Name']))).map(({ reg, camper, family }, i) => {
+                const med = String(camper?.fields['Allergies / Medical Info'] || '').trim();
+                const hasMed = med && !/^(none|no|n\/a|bh none|none bh|none\.?)$/i.test(med);
+                return (
+                  <tr key={reg.id}>
+                    <td className="muted">{i + 1}</td>
+                    <td style={{ fontWeight: 700 }}>{camper?.fields['Camper Name']}</td>
+                    <td>{shortGrade(reg.fields.Grade)}</td>
+                    <td>{camper?.fields.School || <span className="muted">—</span>}</td>
+                    <td>{tel(family?.fields['Mother Phone'])}</td>
+                    <td>{tel(family?.fields['Father Phone'])}</td>
+                    <td>{hasMed ? <span className="pill pill-red" title={med}>{med.length > 30 ? med.slice(0, 30) + '…' : med}</span> : <span className="muted">None</span>}</td>
+                    <td>{camper?.fields['T-shirt Size'] || <span className="muted">—</span>}</td>
+                    <td style={{ fontWeight: 700, color: (reg.fields.Balance || 0) > 0 ? '#A1201A' : '#17663D', whiteSpace: 'nowrap' }}>{(reg.fields.Balance || 0) > 0 ? nis(reg.fields.Balance) : 'Paid'}</td>
+                  </tr>
+                );
+              })}</tbody>
+            </table></div>
+            {g.rows.length === 0 && <p className="muted" style={{ padding: '0 22px 18px' }}>No girls in this bunk yet.</p>}
+          </section>
+        ))}
+      </>
+    );
+  }
   const shown = rows.filter((r) =>
     (!sp.grade || r.reg.fields.Grade === sp.grade) &&
     (!sp.status || (sp.status === 'pending' ? r.reg.fields.Status === 'Application submitted' : r.reg.fields.Status === sp.status)) &&
@@ -16,8 +68,11 @@ export default async function Registrations({ searchParams }: { searchParams: Pr
 
   return (
     <>
-      <h1 className="page-title" style={{ fontSize: 40 }}>Registrations</h1>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+        <h1 className="page-title" style={{ fontSize: 40 }}>Campers</h1>{tabs}
+      </div>
       <form className="card" style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'flex-end', padding: '18px 22px' }}>
+ <input type="hidden" name="view" value="all" />
         <label className="f">Search<input name="q" defaultValue={sp.q} placeholder="Name or family" /></label>
         <label className="f">Grade<select name="grade" defaultValue={sp.grade || ''}><option value="">All grades</option>{GRADES.map((g) => <option key={g} value={g}>{shortGrade(g)}</option>)}</select></label>
         <label className="f">Status<select name="status" defaultValue={sp.status || ''}><option value="">All</option><option value="pending">Deposit pending</option><option value="In">In</option><option value="Cancelled">Cancelled</option></select></label>
@@ -53,10 +108,9 @@ export default async function Registrations({ searchParams }: { searchParams: Pr
                 <td>
                   <form action={setRegistration} style={{ display: 'flex', gap: 6 }}>
                     <input type="hidden" name="reg" value={reg.id} />
-                    <select name="bunk" defaultValue={bunk?.id || ''} style={{ padding: 6, borderRadius: 8, border: '1px solid var(--field)' }}>
+                    <AutoSelect name="bunk" defaultValue={bunk?.id || ''} style={{ padding: 6, borderRadius: 8, border: '1px solid var(--field)' }} aria-label="Bunk">
                       <option value="">—</option>{bunks.map((b) => <option key={b.id} value={b.id}>{b.fields['Bunk Name']}</option>)}
-                    </select>
-                    <button className="btn btn-ghost btn-sm">Set</button>
+                    </AutoSelect>
                   </form>
                 </td>
                 <td>

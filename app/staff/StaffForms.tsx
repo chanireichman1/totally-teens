@@ -13,7 +13,7 @@ export function ApplyForm({ email }: { email: string }) {
       <h2 style={{ margin: 0 }}>Staff application</h2>
       <div className="fgrid">
         <label className="f">Full name<input name="name" required /></label>
-        <label className="f">Phone<input name="phone" type="tel" required /></label>
+        <label className="f">Phone<input name="phone" type="tel" required pattern="[0-9+()\- ]{9,}" title="Numbers only, e.g. 054-123-4567" placeholder="054-123-4567" /></label>
         <label className="f">Email<input value={email} disabled /></label>
         <label className="f">Birth date<input name="birth" type="date" /></label>
         <label className="f">Position<select name="position"><option>Counselor</option><option>Head Counselor</option><option>Media</option><option>Assistant</option></select></label>

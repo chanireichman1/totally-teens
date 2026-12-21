@@ -26,7 +26,15 @@ export async function recordPayment(fd: FormData) {
     Reference: `${reg.fields.Registration} · ${type}`, Date: new Date().toISOString().slice(0, 10), Amount: amount,
     Method: s(fd, 'method') || 'Cash', Type: type, Registration: [regId], Family: reg.fields.Family || [], Season: reg.fields.Season || [],
   });
-  if (type === 'Deposit') await update('Registrations', regId, { 'Deposit Paid': true, Status: 'In' });
+  if (type === 'Deposit') {
+    const fields: Record<string, any> = { 'Deposit Paid': true, Status: 'In' };
+    // One bunk for her grade? Put her in it automatically.
+    if (!(reg.fields.Bunk || []).length && season) {
+      const match = (await byIds('Bunks', season.fields.Bunks || [])).filter((b) => b.fields.Grade === reg.fields.Grade);
+      if (match.length === 1) fields.Bunk = [match[0].id];
+    }
+    await update('Registrations', regId, fields);
+  }
   refresh();
 }
 
@@ -47,14 +55,36 @@ export async function saveActivity(fd: FormData) {
   await director();
   const season = await getActiveSeason();
   if (!season) throw new Error('No active season');
+  const date = s(fd, 'date');
   const fields = {
-    Activity: s(fd, 'activity'), Date: s(fd, 'date'), Start: s(fd, 'start'), End: s(fd, 'end'), Type: s(fd, 'type') || 'Regular day',
+    Activity: s(fd, 'activity'), Date: date || null, Start: s(fd, 'start'), End: s(fd, 'end'), Type: s(fd, 'type') || 'Regular day',
     Who: fd.getAll('who').map(String), 'Notes for Parents': s(fd, 'parents'), 'Staff Notes': s(fd, 'staffNotes'),
-    'Planning Status': s(fd, 'planning') || 'Confirmed', 'Post Reminder Day Before': fd.get('reminder') === 'on', Season: [season.id],
+    'Planning Status': s(fd, 'planning') || (date ? 'Confirmed' : 'Idea'), 'Post Reminder Day Before': fd.get('reminder') === 'on', Season: [season.id],
+    Cost: s(fd, 'cost') ? Number(s(fd, 'cost')) : null, 'Cost Basis': s(fd, 'basis') || 'Total',
   };
-  if (!fields.Activity || !fields.Date) throw new Error('Activity and date are required');
+  if (!fields.Activity) throw new Error('Activity name is required');
   const id = s(fd, 'id');
   if (isId(id)) await update('Schedule', id, fields); else await create('Schedule', fields);
+  refresh();
+}
+
+/** Drag-and-drop: move an activity to another day (or back to the ideas list with no date). */
+export async function moveActivity(id: string, date: string | null) {
+  await director();
+  if (!isId(id)) throw new Error('Bad activity');
+  if (date && !/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error('Bad date');
+  await update('Schedule', id, date ? { Date: date } : { Date: null, 'Planning Status': 'Idea' });
+  refresh();
+}
+
+/** Copy an activity to another day. */
+export async function duplicateActivity(fd: FormData) {
+  await director();
+  const id = s(fd, 'id');
+  if (!isId(id)) return;
+  const a = await get('Schedule', id);
+  const f = a.fields;
+  await create('Schedule', { Activity: `${f.Activity} (copy)`, Date: f.Date, Start: f.Start, End: f.End, Type: f.Type, Who: f.Who, 'Notes for Parents': f['Notes for Parents'], 'Staff Notes': f['Staff Notes'], 'Planning Status': f['Planning Status'], Cost: f.Cost, 'Cost Basis': f['Cost Basis'], Season: f.Season });
   refresh();
 }
 
@@ -78,11 +108,14 @@ export async function postAnnouncement(fd: FormData) {
   const v = await director();
   const season = await getActiveSeason();
   if (!season) throw new Error('No active season');
+  const to = fd.getAll('to').map(String);
+  if (!to.length) throw new Error('Choose who it goes to');
+  const audience = [...(to.includes('parents') ? ['All parents'] : []), ...(to.includes('staff') ? ['Staff'] : [])];
   const when = s(fd, 'postAt');
   const later = when && Date.parse(when) > Date.now();
   await create('Announcements', {
-    Title: s(fd, 'title'), Message: s(fd, 'message'), Audience: fd.getAll('audience').map(String),
-    Bunks: fd.getAll('bunks').map(String).filter(isId), Season: [season.id], Pinned: fd.get('pinned') === 'on',
+    Title: s(fd, 'title'), Message: s(fd, 'message'), Audience: audience,
+    Bunks: to.filter(isId), Season: [season.id], Pinned: fd.get('pinned') === 'on',
     Status: s(fd, 'draft') ? 'Draft' : later ? 'Scheduled' : 'Posted', 'Post At': later ? new Date(when).toISOString() : new Date().toISOString(),
     'Posted By': v.staff?.fields['Full Name'] || 'Director',
   });
@@ -114,19 +147,23 @@ export async function staffDecision(fd: FormData) {
   const fields: Record<string, any> = {};
   if (fd.has('status')) fields.Status = s(fd, 'status');
   if (fd.has('position')) fields.Position = s(fd, 'position');
-  if (fd.has('bunk')) {
-    const bunk = s(fd, 'bunk');
-    fields['Assigned Bunk'] = isId(bunk) ? [bunk] : [];
-    const app = await get('Staff Applications', id);
-    const staffId = (app.fields['Staff Member'] || [])[0];
-    if (staffId && isId(bunk)) {
-      const b = await get('Bunks', bunk);
-      const set = new Set<string>([...(b.fields.Counselors || []), staffId]);
-      await update('Bunks', bunk, { Counselors: [...set] });
-    }
-  }
-  await update('Staff Applications', id, fields);
+  if (fd.has('bunk')) fields['Assigned Bunk'] = isId(s(fd, 'bunk')) ? [s(fd, 'bunk')] : [];
+  const app = await update('Staff Applications', id, fields);
+  await syncCounselor(app.fields);
   refresh();
+}
+
+/** Parents see a counselor on a bunk only once she is Accepted, and only on her assigned bunk. */
+async function syncCounselor(app: Record<string, any>) {
+  const staffId = (app['Staff Member'] || [])[0];
+  const season = await getActiveSeason();
+  if (!staffId || !season) return;
+  const want = app.Status === 'Accepted' ? (app['Assigned Bunk'] || [])[0] : undefined;
+  for (const b of await byIds('Bunks', season.fields.Bunks || [])) {
+    const has = (b.fields.Counselors || []).includes(staffId);
+    if (b.id === want && !has) await update('Bunks', b.id, { Counselors: [...(b.fields.Counselors || []), staffId] });
+    if (b.id !== want && has) await update('Bunks', b.id, { Counselors: (b.fields.Counselors || []).filter((x: string) => x !== staffId) });
+  }
 }
 
 export async function updateStaffProfile(fd: FormData) {
@@ -211,6 +248,8 @@ export async function saveItem(fd: FormData) {
   if (fd.has('cost')) fields.Cost = s(fd, 'cost') ? Number(s(fd, 'cost')) : null;
   if (fd.has('notes')) fields.Notes = s(fd, 'notes');
   if (fd.has('status')) { fields.Status = s(fd, 'status'); fields.Done = s(fd, 'status') === 'Arrived'; }
+  if (fd.has('basis')) fields['Cost Basis'] = s(fd, 'basis') || 'Total';
+  if (fd.has('schedule')) fields.Schedule = isId(s(fd, 'schedule')) ? [s(fd, 'schedule')] : [];
   if (isId(id)) await update('To Order', id, fields);
   else {
     if (!fields.Item) throw new Error('Item name required');
@@ -231,10 +270,35 @@ export async function saveTask(fd: FormData) {
   if (fd.has('owner')) fields.Owner = s(fd, 'owner');
   if (fd.has('notes')) fields.Notes = s(fd, 'notes');
   if (fd.has('status')) fields.Status = s(fd, 'status');
+  if (fd.has('schedule')) fields.Schedule = isId(s(fd, 'schedule')) ? [s(fd, 'schedule')] : [];
   if (isId(id)) await update('Tasks', id, fields);
   else {
     if (!fields.Task) throw new Error('Task required');
     await create('Tasks', { Status: 'To do', ...fields, Season: [season.id] });
+  }
+  refresh();
+}
+
+/* ---------- Budget ---------- */
+export async function saveExpense(fd: FormData) {
+  await director();
+  const season = await getActiveSeason();
+  if (!season) throw new Error('No active season');
+  const id = s(fd, 'id');
+  const fields: Record<string, any> = {};
+  if (fd.has('expense')) fields.Expense = s(fd, 'expense');
+  if (fd.has('category')) fields.Category = s(fd, 'category') || 'Other';
+  if (fd.has('amount')) fields.Amount = s(fd, 'amount') ? Number(s(fd, 'amount')) : null;
+  if (fd.has('basis')) fields['Cost Basis'] = s(fd, 'basis') || 'Total';
+  if (fd.has('date')) fields.Date = s(fd, 'date') || null;
+  if (fd.has('vendor')) fields.Vendor = s(fd, 'vendor');
+  if (fd.has('notes')) fields.Notes = s(fd, 'notes');
+  if (fd.has('paid')) fields.Paid = s(fd, 'paid') === '1' || s(fd, 'paid') === 'on';
+  if (fd.has('schedule')) fields.Schedule = isId(s(fd, 'schedule')) ? [s(fd, 'schedule')] : [];
+  if (isId(id)) await update('Expenses', id, fields);
+  else {
+    if (!fields.Expense) throw new Error('Expense name required');
+    await create('Expenses', { 'Cost Basis': 'Total', ...fields, Season: [season.id] });
   }
   refresh();
 }

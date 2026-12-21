@@ -87,7 +87,7 @@ export default async function FamilyPage({ searchParams }: { searchParams: Promi
             {updates.length === 0 && <p className="muted">Updates from camp will show here.</p>}
             {updates.slice(0, 8).map((a) => (
               <article key={a.id} className="card" style={{ padding: '20px 22px', display: 'flex', flexDirection: 'column', gap: 6 }}>
-                <span className="eyebrow">{(a.fields.Audience || ['Camp']).join(' · ')} · {fmtDate(a.fields['Post At'] || a.createdTime.slice(0, 10))}{a.fields.Pinned ? ' · Pinned' : ''}</span>
+                <span className="eyebrow">{(a.fields.Bunks || []).length ? 'Your bunk' : (a.fields.Audience || []).includes('All parents') ? 'All parents' : 'Camp'} · {fmtDate(a.fields['Post At'] || a.createdTime.slice(0, 10))}{a.fields.Pinned ? ' · Pinned' : ''}</span>
                 <strong style={{ fontSize: 17 }}>{a.fields.Title}</strong>
                 <span style={{ fontSize: 15, lineHeight: 1.6, color: 'var(--ink2)', whiteSpace: 'pre-line' }}>{a.fields.Message}</span>
               </article>

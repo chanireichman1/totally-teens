@@ -38,11 +38,11 @@ export default function RegisterForm({ season, family, daughters: initial, retur
             <div className="fgrid">
               <label className="f span2">Family last name<input name="familyName" defaultValue={family.familyName} required /></label>
               <label className="f">Mother&apos;s name<input name="motherName" defaultValue={family.motherName} required /></label>
-              <label className="f">Mother&apos;s cell<input name="motherPhone" type="tel" defaultValue={family.motherPhone} required /></label>
+              <label className="f">Mother&apos;s cell<input name="motherPhone" type="tel" pattern="[0-9+()\- ]{9,}" title="Numbers only, e.g. 054-123-4567" defaultValue={family.motherPhone} required /></label>
               <label className="f">Father&apos;s name<input name="fatherName" defaultValue={family.fatherName} /></label>
-              <label className="f">Father&apos;s cell<input name="fatherPhone" type="tel" defaultValue={family.fatherPhone} /></label>
+              <label className="f">Father&apos;s cell<input name="fatherPhone" type="tel" pattern="[0-9+()\- ]{9,}" title="Numbers only, e.g. 054-123-4567" defaultValue={family.fatherPhone} /></label>
               <label className="f">Address<input name="address" defaultValue={family.address} required /></label>
-              <label className="f">Home phone<input name="homePhone" type="tel" defaultValue={family.homePhone} /></label>
+              <label className="f">Home phone<input name="homePhone" type="tel" pattern="[0-9+()\- ]{9,}" title="Numbers only, e.g. 054-123-4567" defaultValue={family.homePhone} /></label>
               <label className="f span2">Email for updates<input name="motherEmail" type="email" defaultValue={family.motherEmail} /></label>
             </div>
           </section>
@@ -77,13 +77,13 @@ export default function RegisterForm({ season, family, daughters: initial, retur
                       <label className="f">First name<input name={`d${i}_first`} value={d.first} onChange={(e) => set(i, { first: e.target.value })} required /></label>
                       <label className="f">Last name<input name={`d${i}_last`} value={d.last} onChange={(e) => set(i, { last: e.target.value })} /></label>
                       <label className="f">School<select name={`d${i}_school`} defaultValue={d.school}><option value="">Choose…</option>{SCHOOLS.map((x) => <option key={x}>{x}</option>)}</select></label>
-                      <label className="f">Her cell (optional)<input name={`d${i}_cell`} type="tel" /></label>
+                      <label className="f">Her cell (optional)<input name={`d${i}_cell`} type="tel" pattern="[0-9+()\- ]{9,}" title="Numbers only, e.g. 054-123-4567" /></label>
                       <label className="f span2">Allergies / important medical info<textarea name={`d${i}_medical`} rows={2} defaultValue={d.medical} /></label>
                       <label className="f">Kupat Cholim<select name={`d${i}_kupah`} defaultValue=""><option value="">Choose…</option>{KUPOT.map((x) => <option key={x}>{x}</option>)}</select></label>
                       <label className="f">Doctor name &amp; number<input name={`d${i}_doctor`} /></label>
                       <label className="f">T.Z. number<input name={`d${i}_tz`} inputMode="numeric" /></label>
                       <label className="f">Emergency contact &amp; relationship<input name={`d${i}_emName`} /></label>
-                      <label className="f">Emergency contact phone<input name={`d${i}_emPhone`} type="tel" /></label>
+                      <label className="f">Emergency contact phone<input name={`d${i}_emPhone`} type="tel" pattern="[0-9+()\- ]{9,}" title="Numbers only, e.g. 054-123-4567" /></label>
                       <label className="f">T-shirt size<select name={`d${i}_tshirt`} defaultValue={d.tshirt}><option value="">Choose…</option>{SIZES.map((x) => <option key={x}>{x}</option>)}</select></label>
                       <label className="f">Sweatshirt size<select name={`d${i}_sweat`} defaultValue={d.sweat}><option value="">Choose…</option>{SIZES.map((x) => <option key={x}>{x}</option>)}</select></label>
                       <details className="span2" style={{ borderTop: '1px solid #EEF0F7', paddingTop: 16 }}>

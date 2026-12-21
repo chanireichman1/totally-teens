@@ -1,7 +1,9 @@
 import { getActiveSeason, byIds } from '@/lib/data';
 import { staffDecision, updateStaffProfile } from '../actions';
 
-export default async function Staff() {
+export default async function Staff({ searchParams }: { searchParams: Promise<{ view?: string }> }) {
+  const sp = await searchParams;
+  const view = sp.view || 'current';
   const season = await getActiveSeason();
   if (!season) return <h1 className="page-title">No active season</h1>;
   const [apps, bunks] = await Promise.all([byIds('Staff Applications', season.fields['Staff Applications'] || []), byIds('Bunks', season.fields.Bunks || [])]);
@@ -9,10 +11,51 @@ export default async function Staff() {
   const order = ['Submitted', 'Under review', 'Accepted', 'Declined'];
   apps.sort((a, b) => order.indexOf(a.fields.Status) - order.indexOf(b.fields.Status));
   const sel = { padding: 6, borderRadius: 8, border: '1px solid var(--field)' } as const;
+  const pending = apps.filter((a) => ['Submitted', 'Under review'].includes(a.fields.Status)).length;
+  const tabs = (
+    <div className="tabs">
+      <a href="?view=current" className={view === 'current' ? 'on' : ''}>Current staff</a>
+      <a href="?view=apps" className={view === 'apps' ? 'on' : ''}>All applications{pending ? ` (${pending} new)` : ''}</a>
+    </div>
+  );
+  if (view === 'current') {
+    const ROLES = ['Head Counselor', 'Counselor', 'Media', 'Assistant'];
+    const accepted = apps.filter((a) => a.fields.Status === 'Accepted').sort((a, b) => ROLES.indexOf(a.fields.Position) - ROLES.indexOf(b.fields.Position) || String((a.fields['Assigned Bunk'] || [])[0] || '').localeCompare(String((b.fields['Assigned Bunk'] || [])[0] || '')));
+    return (
+      <>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}><h1 className="page-title" style={{ fontSize: 40 }}>Staff</h1>{tabs}</div>
+        <div className="kpis">{ROLES.map((r) => <div key={r} className="kpi"><span className="muted" style={{ fontSize: 13, fontWeight: 700 }}>{r === 'Media' ? 'Media' : `${r}s`}</span><b>{accepted.filter((a) => a.fields.Position === r).length}</b></div>)}</div>
+        <section className="card" style={{ padding: 0 }}>
+          <div className="tbl-wrap"><table className="tbl">
+            <thead><tr><th>#</th><th>NAME</th><th>ROLE</th><th>BUNK</th><th>PHONE</th><th>EMAIL</th><th>SIZES</th><th>GOOD AT</th><th>AWAY</th></tr></thead>
+            <tbody>{accepted.map((a, i) => {
+              const p = people.find((x) => (a.fields['Staff Member'] || []).includes(x.id));
+              const bunk = bunks.find((b) => (a.fields['Assigned Bunk'] || []).includes(b.id));
+              return (
+                <tr key={a.id}>
+                  <td className="muted">{i + 1}</td>
+                  <td style={{ fontWeight: 700 }}>{p?.fields['Full Name']}</td>
+                  <td>{a.fields.Position}</td>
+                  <td>{bunk?.fields['Bunk Name'] || <span className="muted">—</span>}</td>
+                  <td>{p?.fields.Phone ? <a href={`tel:${String(p.fields.Phone).replace(/[^\d+]/g, '')}`}>{p.fields.Phone}</a> : '—'}</td>
+                  <td style={{ fontSize: 13 }}>{p?.fields['Login Email']}</td>
+                  <td>{[p?.fields['T-shirt Size'] && `T ${p.fields['T-shirt Size']}`, p?.fields['Sweatshirt Size'] && `S ${p.fields['Sweatshirt Size']}`].filter(Boolean).join(' · ') || <span className="muted">—</span>}</td>
+                  <td style={{ fontSize: 13 }}>{(p?.fields['Good At'] || []).join(', ')}</td>
+                  <td style={{ fontSize: 13 }}>{a.fields['Available All Dates'] === 'No' ? <span className="pill pill-yellow">{a.fields['Dates Away'] || 'Some days'}</span> : <span className="muted">—</span>}</td>
+                </tr>
+              );
+            })}</tbody>
+          </table></div>
+          {accepted.length === 0 && <p className="muted" style={{ padding: 24 }}>No accepted staff yet. Review applications in the other tab.</p>}
+        </section>
+      </>
+    );
+  }
 
   return (
     <>
-      <div><h1 className="page-title" style={{ fontSize: 40 }}>Staff</h1><p className="muted" style={{ margin: '4px 0 0' }}>Accepting someone opens the staff portal for them. Assigning a bunk shows them to that bunk&apos;s parents.</p></div>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}><h1 className="page-title" style={{ fontSize: 40 }}>Staff</h1>{tabs}</div>
+      <div><p className="muted" style={{ margin: 0 }}>Accepting someone opens the staff portal for them. Assigning a bunk shows them to that bunk&apos;s parents.</p></div>
       {apps.length === 0 && <p className="card muted">No applications yet. Share the link: your-site/staff</p>}
       {apps.map((a) => {
         const p = people.find((x) => (a.fields['Staff Member'] || []).includes(x.id));

@@ -1,5 +1,7 @@
+import AutoSelect from '@/components/AutoSelect';
 import { getActiveSeason } from '@/lib/data';
 import { seasonLinked } from '@/lib/admin';
+import Link from 'next/link';
 import { fmtDate } from '@/lib/format';
 import { saveTask } from '../actions';
 
@@ -10,7 +12,8 @@ export default async function Tasks({ searchParams }: { searchParams: Promise<{ 
   const sp = await searchParams;
   const season = await getActiveSeason();
   if (!season) return <h1 className="page-title">No active season</h1>;
-  const all = await seasonLinked('Tasks', season.fields.Season, [{ field: 'Due' }]);
+  const [all, acts] = await Promise.all([seasonLinked('Tasks', season.fields.Season, [{ field: 'Due' }]), seasonLinked('Schedule', season.fields.Season, [{ field: 'Date' }])]);
+  const actFor = (ids?: string[]) => acts.find((a) => (ids || []).includes(a.id));
   const owners = [...new Set(all.map((t) => t.fields.Owner).filter(Boolean))] as string[];
   const tasks = all.filter((t) => !sp.owner || t.fields.Owner === sp.owner);
   const today = new Date().toISOString().slice(0, 10);
@@ -31,6 +34,7 @@ export default async function Tasks({ searchParams }: { searchParams: Promise<{ 
         <label className="f" style={{ flex: 3, minWidth: 220 }}>Task<input name="task" required placeholder="e.g. Book buses for trip day" /></label>
         <label className="f" style={{ width: 160 }}>Due<input name="due" type="date" /></label>
         <label className="f" style={{ width: 160 }}>Owner<input name="owner" placeholder="Chani" list="owners" /><datalist id="owners">{owners.map((o) => <option key={o} value={o} />)}</datalist></label>
+        <label className="f" style={{ flex: 2, minWidth: 200 }}>For activity (optional)<select name="schedule"><option value="">Not linked</option>{acts.map((a) => <option key={a.id} value={a.id}>{a.fields.Date ? `${fmtDate(a.fields.Date)} · ` : 'Idea · '}{a.fields.Activity}</option>)}</select></label>
         <label className="f" style={{ flex: 2, minWidth: 180 }}>Notes<input name="notes" /></label>
         <button className="btn btn-pink">Add task</button>
       </form>
@@ -50,12 +54,12 @@ export default async function Tasks({ searchParams }: { searchParams: Promise<{ 
                     <div style={{ display: 'flex', gap: 8, fontSize: 13, flexWrap: 'wrap' }}>
                       {t.fields.Due && <span className={`pill ${late ? 'pill-red' : 'pill-gray'}`}>{late ? 'Overdue · ' : 'Due '}{fmtDate(t.fields.Due)}</span>}
                       {t.fields.Owner && <span className="pill pill-blue">{t.fields.Owner}</span>}
+                      {(() => { const a = actFor(t.fields.Schedule); return a ? <Link href={`/admin/schedule?edit=${a.id}`} className="pill pill-gray" style={{ textDecoration: 'none' }}>↳ {a.fields.Activity}</Link> : null; })()}
                     </div>
                     {t.fields.Notes && <span className="muted" style={{ fontSize: 13 }}>{t.fields.Notes}</span>}
                     <form action={saveTask} style={{ display: 'flex', gap: 6 }}>
                       <input type="hidden" name="id" value={t.id} />
-                      <select name="status" defaultValue={st} style={sel}>{STATUSES.map((x) => <option key={x}>{x}</option>)}</select>
-                      <button className="btn btn-ghost btn-sm">Move</button>
+                      <AutoSelect name="status" defaultValue={st} style={sel} aria-label="Status">{STATUSES.map((x) => <option key={x}>{x}</option>)}</AutoSelect>
                     </form>
                   </div>
                 );

@@ -111,9 +111,12 @@ export async function announcementsFor(season: Rec<Season>, opts: { grades?: str
     .sort((a, b) => Number(!!b.fields.Pinned) - Number(!!a.fields.Pinned) || Date.parse(b.fields['Post At'] || b.createdTime) - Date.parse(a.fields['Post At'] || a.createdTime));
 }
 
-export async function scheduleFor(season: Rec<Season>, grade?: string) {
+/** Schedule for parents (confirmed only) or staff (also "Maybe"). Ideas and undated items never show. */
+export async function scheduleFor(season: Rec<Season>, grade?: string, opts: { staff?: boolean } = {}) {
   const rows = await byIds('Schedule', season.fields.Schedule || []);
+  const hidden = opts.staff ? ['Idea'] : ['Idea', 'Maybe'];
   return rows
+    .filter((s) => s.fields.Date && !hidden.includes(s.fields['Planning Status']))
     .filter((s) => !grade || (s.fields.Who || []).length === 0 || (s.fields.Who || []).includes(grade))
     .sort((a, b) => String(a.fields.Date).localeCompare(String(b.fields.Date)) || String(a.fields.Start || '').localeCompare(String(b.fields.Start || '')));
 }
