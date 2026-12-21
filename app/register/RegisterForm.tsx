@@ -127,7 +127,7 @@ export default function RegisterForm({ season, family, daughters: initial, retur
             <h2 style={{ fontSize: 18, fontWeight: 800 }}>Summary</h2>
             {chosen.length === 0 && <p style={{ margin: 0, color: '#C9CFE6' }}>No daughters selected yet.</p>}
             {chosen.map((d, i) => (
-              <div key={i} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 15 }}><span>{d.first || 'Daughter'} · {d.grade.startsWith('8') ? 'Beyond' : 'Totally Teens'}</span><b>{nis(price(d.grade))}</b></div>
+              <div key={i} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 15 }}><span>{d.first || 'Daughter'} · {d.grade ? (d.grade.startsWith('8') ? 'Beyond' : 'Totally Teens') : 'choose a grade'}</span><b>{d.grade ? nis(price(d.grade)) : '—'}</b></div>
             ))}
             <div style={{ display: 'flex', justifyContent: 'space-between', borderTop: '1px solid rgba(255,255,255,.2)', paddingTop: 14 }}><span>Total</span><b>{nis(total)}</b></div>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'rgba(255,255,255,.1)', borderRadius: 12, padding: '14px 16px' }}>
