@@ -9,7 +9,7 @@
     "lint": "tsc --noEmit"
   },
   "dependencies": {
-    "@clerk/nextjs": "6.39.12",
+    "@clerk/nextjs": "7.15.3",
     "@fontsource/caveat": "^5.3.1",
     "@fontsource/lilita-one": "^5.3.1",
     "@fontsource/raleway": "^5.3.1",
