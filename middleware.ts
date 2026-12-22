@@ -6,7 +6,7 @@ const isProtected = createRouteMatcher(['/family(.*)', '/register(.*)', '/bunk(.
 
 export default clerkMiddleware(async (auth, req) => {
   if (isProtected(req)) await auth.protect();
-});
+}, { signInUrl: '/sign-in', signUpUrl: '/sign-in' });
 
 export const config = {
   matcher: ['/((?!_next|.*\\.(?:png|jpg|jpeg|gif|svg|webp|ico|css|js|woff2?)$).*)', '/(api|trpc)(.*)'],
