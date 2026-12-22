@@ -3,4 +3,4 @@ export function fmtDate(d?: string, opts: Intl.DateTimeFormatOptions = { month: 
   return new Date(d + (d.length === 10 ? 'T12:00:00' : '')).toLocaleDateString('en-US', opts);
 }
 export const dayLabel = (d?: string) => fmtDate(d, { weekday: 'short', month: 'short', day: 'numeric' });
-export const nis = (n?: number) => `${Number(n || 0).toLocaleString('en-US')} NIS`;
+export const nis = (n?: number) => `${Number(n || 0) < 0 ? '−' : ''}₪${Math.abs(Number(n || 0)).toLocaleString('en-US')}`;

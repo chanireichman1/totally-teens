@@ -9,7 +9,7 @@ const SCHOOLS = ['Bais Yakov Harama', 'Mishkenot Daat', 'Bais Yakov Rama Gimmel'
 const SIZES = ['12', '14', '16', '18', 'Y (XS)', 'S', 'M', 'L', 'XL', 'XXL', 'XXXL'];
 const KUPOT = ['מאוחדת', 'מכבי', 'כללית', 'לאומית'];
 const GRADES = [['6th Grade', '6th grade'], ['7th Grade', '7th grade'], ['8th Grade (Beyond!)', '8th grade · Beyond']];
-const nis = (n: number) => `${n.toLocaleString('en-US')} NIS`;
+const nis = (n: number) => `₪${n.toLocaleString('en-US')}`;
 
 export default function RegisterForm({ season, family, daughters: initial, returning }: { season: { name: string; tt: number; beyond: number; deposit: number; details: string }; family: Fam; daughters: Daughter[]; returning: boolean }) {
   const [state, action, pending] = useActionState(submitApplication, {} as { error?: string });

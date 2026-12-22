@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import PortalHeader from '@/components/PortalHeader';
 import Albums from '@/components/Albums';
+import Avatar from '@/components/Avatar';
 import { getActiveSeason, getViewer, canSeeBunk, announcementsFor, scheduleFor, byIds, get } from '@/lib/data';
 import { albumsFor, photosOf } from '@/lib/albums';
 import { dayLabel, fmtDate } from '@/lib/format';
@@ -29,19 +30,36 @@ export default async function BunkPage({ params }: { params: Promise<{ id: strin
   const today = new Date().toISOString().slice(0, 10);
   const upcoming = schedule.filter((s) => String(s.fields.Date) >= today);
   const next = upcoming[0];
-  const week = (upcoming.length ? upcoming : schedule).slice(0, 7);
+  const byDay = (rows: typeof schedule) => [...new Set(rows.map((r) => r.fields.Date as string))].map((d) => ({ d, items: rows.filter((r) => r.fields.Date === d) }));
+  const comingDays = byDay(upcoming);
+  const pastDays = byDay(schedule.filter((s) => String(s.fields.Date) < today));
+  const dayCard = ({ d, items }: { d: string; items: typeof schedule }) => (
+    <div key={d} className={`daycard${d === today ? ' today' : ''}`}>
+      <div className="daybadge"><span>{new Date(d + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short' })}</span><b>{Number(d.slice(8))}</b><span>{new Date(d + 'T12:00:00').toLocaleDateString('en-US', { month: 'short' })}</span></div>
+      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 10 }}>
+        {d === today && <span className="pill pill-pink" style={{ alignSelf: 'flex-start' }}>Today</span>}
+        {items.map((x) => (
+          <div key={x.id}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}><b style={{ fontSize: 17 }}>{x.fields.Activity}</b><span className="muted" style={{ fontSize: 14, fontWeight: 600 }}>{x.fields.Start}{x.fields.End ? ` – ${x.fields.End}` : ''}</span></div>
+            {x.fields.Type && x.fields.Type !== 'Regular day' && <span className="eyebrow">{x.fields.Type}</span>}
+            {x.fields['Notes for Parents'] && <p style={{ margin: '4px 0 0', fontSize: 15, lineHeight: 1.55, color: 'var(--ink2)', whiteSpace: 'pre-line' }}>{x.fields['Notes for Parents']}</p>}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
   const back = v.isDirector ? { href: '/admin', label: 'Director' } : v.isActiveStaff && v.staff ? { href: '/staff', label: 'Staff portal' } : { href: '/family', label: 'Family page' };
 
   return (
     <div className="page">
       <PortalHeader items={[back]} />
-      <section style={{ background: 'var(--navy)', color: '#fff', padding: '40px 24px' }}>
+      <section className="dots" style={{ background: 'var(--hot-soft)', padding: '40px 24px' }}>
         <div style={{ maxWidth: 1240, margin: '0 auto', display: 'flex', gap: 36, alignItems: 'center', flexWrap: 'wrap' }}>
           <img src={beyond ? '/img/logo-beyond.png' : '/img/logo.png'} alt="" style={{ height: 120 }} />
           <div style={{ flex: '1 1 400px' }}>
-            <p className="eyebrow" style={{ color: 'var(--yellow)', margin: 0 }}>{season.fields.Season}</p>
-            <h1 className="display" style={{ fontSize: 48, margin: '4px 0 6px' }}>{bunk.fields['Bunk Name']}</h1>
-            <p style={{ margin: 0, color: '#C9CFE6' }}>{staff.length ? `Counselors ${staff.map((s) => s.fields['Full Name']?.split(' ')[0]).join(' & ')}` : 'Counselors coming soon'}{bunk.fields.Tagline ? ` · ${bunk.fields.Tagline}` : ''}</p>
+            <p className="script" style={{ color: 'var(--pink)', margin: 0, fontSize: 28 }}>{season.fields.Season}</p>
+            <h1 className="display" style={{ fontSize: 52, margin: '0 0 6px', color: 'var(--navy)' }}><span className="squiggle">{bunk.fields['Bunk Name']}</span></h1>
+            <p style={{ margin: '14px 0 0', color: 'var(--ink2)', fontWeight: 600 }}>{staff.length ? `Counselors ${staff.map((s) => s.fields['Full Name']?.split(' ')[0]).join(' & ')}` : 'Counselors coming soon'}{bunk.fields.Tagline ? ` · ${bunk.fields.Tagline}` : ''}</p>
           </div>
         </div>
       </section>
@@ -59,18 +77,12 @@ export default async function BunkPage({ params }: { params: Promise<{ id: strin
                 {next.fields['Notes for Parents'] && <p style={{ flex: '1 1 280px', margin: 0, fontSize: 16, lineHeight: 1.7, fontWeight: 600, whiteSpace: 'pre-line' }}>{next.fields['Notes for Parents']}</p>}
               </section>
             )}
-            <section className="card">
-              <h2>Schedule</h2>
-              {week.length === 0 ? <p className="muted">The schedule will be posted soon.</p> : (
-                <table className="tbl"><tbody>
-                  {week.map((s) => (
-                    <tr key={s.id} style={s.fields.Date === today ? { background: '#FFFBEB' } : undefined}>
-                      <th scope="row" style={{ color: 'var(--pink-dark)', fontWeight: 800, fontSize: 14, letterSpacing: 0, width: 130, border: 0, padding: '14px 12px' }}>{dayLabel(s.fields.Date)}</th>
-                      <td style={{ fontWeight: 600 }}>{s.fields.Activity}{s.fields.Type && s.fields.Type !== 'Regular day' ? <span className="muted"> · {s.fields.Type.toLowerCase()}</span> : null}</td>
-                      <td className="muted" style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>{s.fields.Start}{s.fields.End ? ` – ${s.fields.End}` : ''}</td>
-                    </tr>
-                  ))}
-                </tbody></table>
+            <section style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+              <h2 style={{ fontSize: 24, fontWeight: 800 }}>Schedule</h2>
+              {schedule.length === 0 && <p className="card muted" style={{ margin: 0 }}>The schedule will be posted soon.</p>}
+              {comingDays.map(dayCard)}
+              {pastDays.length > 0 && (
+                <details className="card" style={{ padding: '16px 22px' }}><summary style={{ fontWeight: 700, cursor: 'pointer' }}>Earlier days ({pastDays.length})</summary><div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginTop: 14 }}>{pastDays.map(dayCard)}</div></details>
               )}
             </section>
           </div>
@@ -80,7 +92,7 @@ export default async function BunkPage({ params }: { params: Promise<{ id: strin
               {staff.length === 0 && <p className="muted" style={{ margin: 0 }}>Coming soon.</p>}
               {staff.map((c) => (
                 <div key={c.id} style={{ display: 'flex', gap: 14, alignItems: 'center' }}>
-                  {c.fields['Photo URL'] ? <img src={c.fields['Photo URL']} alt="" style={{ width: 60, height: 60, borderRadius: '50%', objectFit: 'cover' }} /> : <span style={{ width: 60, height: 60, borderRadius: '50%', background: 'var(--sky)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, flexShrink: 0 }}>{c.fields['Full Name']?.[0]}</span>}
+                  <Avatar name={c.fields['Full Name']} photo={c.fields['Photo URL']} size={64} />
                   <div>
                     <strong style={{ fontSize: 16 }}>{c.fields['Full Name']}</strong>
                     {c.fields['Bio for Parents'] && <p style={{ margin: '2px 0 0', fontSize: 14, lineHeight: 1.5, color: 'var(--ink2)' }}>{c.fields['Bio for Parents']}</p>}

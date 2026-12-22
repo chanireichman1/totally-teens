@@ -1,7 +1,7 @@
 /* Totally Teens design system */
 :root {
   --navy: #27378F; --ink: #1F2A6B; --ink2: #3A4580; --muted: #5B6699;
-  --pink: #D6367F; --pink-brand: #E2468F; --pink-dark: #B0215F;
+  --pink: #E5177E; --pink-brand: #FF3D9A; --pink-dark: #B30D5F; --hot-soft: #FFE3F0; --hot-mid: #FFB8D9;
   --yellow: #F2C624; --orange: #F07A45; --sky: #E8F5FB; --blush: #FBEAF1; --cream: #FFF6D6;
   --bg: #F6F7FB; --line: #E6E9F4; --field: #D5DAEB;
   --shadow: 0 1px 2px rgba(31,42,107,.06), 0 12px 32px rgba(31,42,107,.07);
@@ -32,7 +32,7 @@ h1, h2, h3 { margin: 0; }
 /* Buttons */
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border-radius: 999px; padding: 13px 24px; font: inherit; font-weight: 700; font-size: 15px; text-decoration: none; border: 0; cursor: pointer; transition: transform .2s, box-shadow .2s, background .2s; }
 .btn:hover { transform: translateY(-1px); }
-.btn-pink { background: var(--pink); color: #fff; } .btn-pink:hover { color: #fff; background: #c02a6f; }
+.btn-pink { background: var(--pink); color: #fff; box-shadow: 0 6px 16px rgba(229,23,126,.25); } .btn-pink:hover { color: #fff; background: #C80F6C; }
 .btn-navy { background: var(--navy); color: #fff; } .btn-navy:hover { color: #fff; background: #1e2c78; }
 .btn-ghost { background: #fff; color: var(--navy); border: 1.5px solid #C9CFE6; }
 .btn-sm { padding: 8px 14px; font-size: 13px; }
@@ -165,3 +165,35 @@ h1, h2, h3 { margin: 0; }
 .toggles input:checked + span { background: var(--navy); color: #fff; border-color: var(--navy); }
 .toggles input:focus-visible + span { outline: 2px solid var(--pink); }
 .day.off { background: #F3F4F9; box-shadow: none; } .day.off .dayhead b { color: var(--muted); font-weight: 600; }
+
+/* ---------- Teen layer: hot pink, stickers, squiggles (calm enough for work) ---------- */
+.dots { background-image: radial-gradient(rgba(229,23,126,.13) 1.6px, transparent 1.7px); background-size: 22px 22px; }
+.squiggle { position: relative; display: inline-block; }
+.squiggle::after { content: ''; position: absolute; left: 0; right: 0; bottom: -10px; height: 12px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 12'%3E%3Cpath d='M2 8 Q 12 0 22 8 T 42 8 T 62 8 T 82 8 T 102 8 T 122 8' fill='none' stroke='%23FF3D9A' stroke-width='3.5' stroke-linecap='round'/%3E%3C/svg%3E") repeat-x left center / 60px 12px; }
+.hl { background: linear-gradient(transparent 58%, var(--hot-mid) 58%, var(--hot-mid) 92%, transparent 92%); padding: 0 4px; }
+.sticker { display: inline-flex; align-items: center; gap: 6px; background: var(--yellow); color: var(--ink); font-family: var(--display); font-weight: 400; letter-spacing: .5px; border-radius: 999px; padding: 6px 14px; transform: rotate(-3deg); box-shadow: 0 4px 0 rgba(31,42,107,.12); }
+.sticker.pink { background: var(--pink-brand); color: #fff; }
+.spark { display: inline-block; width: 18px; height: 18px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 0 C13 8 16 11 24 12 C16 13 13 16 12 24 C11 16 8 13 0 12 C8 11 11 8 12 0Z' fill='%23FF3D9A'/%3E%3C/svg%3E") center / contain no-repeat; vertical-align: middle; }
+.page-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
+.page-head .script { margin: 0; font-size: 28px; color: var(--pink); }
+.topbar { border-bottom: 0; box-shadow: 0 1px 0 var(--line); }
+.topbar::after { content: ''; display: block; height: 4px; background: linear-gradient(90deg, var(--pink-brand), var(--pink) 40%, var(--yellow) 70%, var(--orange)); }
+.nav a.active { color: var(--pink); }
+.card.pink { background: var(--hot-soft); box-shadow: none; }
+.pill-pink { background: var(--hot-soft); color: var(--pink-dark); }
+
+/* Save feedback */
+.btn.is-saving { opacity: .8; pointer-events: none; }
+.btn.is-saving::before { content: ''; width: 14px; height: 14px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: ttspin .7s linear infinite; }
+@keyframes ttspin { to { transform: rotate(360deg); } }
+.toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 80; background: var(--ink); color: #fff; border-radius: 14px; padding: 14px 20px; display: flex; gap: 12px; align-items: center; font-weight: 600; font-size: 15px; box-shadow: 0 16px 40px rgba(31,42,107,.3); animation: toastin .25s ease-out; }
+.toast b { color: #7FE0A8; }
+@keyframes toastin { from { opacity: 0; transform: translate(-50%, 12px); } }
+select { appearance: none; -webkit-appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%235B6699' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; background-size: 11px 8px; padding-right: 34px !important; }
+.req { color: var(--pink); }
+/* Bunk schedule day cards */
+.daycard { background: #fff; border-radius: 20px; padding: 18px 22px; box-shadow: var(--shadow); display: flex; gap: 20px; align-items: flex-start; border: 2px solid transparent; }
+.daycard.today { border-color: var(--pink-brand); background: #FFF7FB; }
+.daybadge { flex: 0 0 64px; border-radius: 16px; background: var(--hot-soft); color: var(--pink-dark); display: flex; flex-direction: column; align-items: center; padding: 8px 0; font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .5px; }
+.daybadge b { font-family: var(--display); font-weight: 400; font-size: 30px; line-height: 1; color: var(--navy); letter-spacing: 0; }
+.daycard.today .daybadge { background: var(--pink); color: #fff; } .daycard.today .daybadge b { color: #fff; }

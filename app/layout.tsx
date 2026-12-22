@@ -9,6 +9,7 @@ import '@fontsource/raleway/600.css';
 import '@fontsource/raleway/700.css';
 import '@fontsource/raleway/800.css';
 import './globals.css';
+import { Toaster } from '@/components/Feedback';
 
 export const metadata: Metadata = {
   title: 'Totally Teens · Summer camp for Bais Yaakov girls in RBS',
@@ -18,9 +19,9 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <ClerkProvider appearance={{ variables: { colorPrimary: '#D6367F', fontFamily: 'Raleway, sans-serif', borderRadius: '12px' } }}>
+    <ClerkProvider appearance={{ variables: { colorPrimary: '#E5177E', fontFamily: 'Raleway, sans-serif', borderRadius: '14px' } }}>
       <html lang="en">
-        <body>{children}</body>
+        <body>{children}<Toaster /></body>
       </html>
     </ClerkProvider>
   );

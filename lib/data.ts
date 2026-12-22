@@ -122,3 +122,10 @@ export async function scheduleFor(season: Rec<Season>, grade?: string, opts: { s
 }
 
 export { get, list, byIds };
+
+/** Questions for the home page and Camp info page, editable in the FAQ table. */
+export const getFaq = cache(async () => {
+  try {
+    return await list('FAQ', { filterByFormula: '{Show}', sort: [{ field: 'Order' }] });
+  } catch { return []; }
+});
