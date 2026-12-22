@@ -68,7 +68,7 @@ export async function saveActivity(fd: FormData) {
   if (isId(id)) await update('Schedule', id, fields); else await create('Schedule', fields);
   refresh();
   const back = s(fd, 'back');
-  if (back.startsWith('/admin/schedule')) redirect(back);
+  if (back.startsWith('/admin/schedule')) redirect(back.includes('view=calendar') || !date ? back : `/admin/schedule?day=${date}`);
 }
 
 /** Day plan: add an activity straight onto a day. */
@@ -106,7 +106,7 @@ export async function duplicateActivity(fd: FormData) {
   if (!isId(id)) return;
   const a = await get('Schedule', id);
   const f = a.fields;
-  await create('Schedule', { Activity: `${f.Activity} (copy)`, Date: f.Date, Start: f.Start, End: f.End, Type: f.Type, Who: f.Who, 'Notes for Parents': f['Notes for Parents'], 'Staff Notes': f['Staff Notes'], 'Planning Status': f['Planning Status'], Cost: f.Cost, 'Cost Basis': f['Cost Basis'], Season: f.Season });
+  await create('Schedule', { Activity: `${f.Activity} (copy)`, Date: null, Start: f.Start, End: f.End, Type: f.Type, Who: f.Who, 'Notes for Parents': f['Notes for Parents'], 'Staff Notes': f['Staff Notes'], 'Planning Status': 'Idea', Cost: f.Cost, 'Cost Basis': f['Cost Basis'], Season: f.Season });
   refresh();
 }
 
@@ -333,7 +333,27 @@ export async function saveExpense(fd: FormData) {
   if (isId(id)) await update('Expenses', id, fields);
   else {
     if (!fields.Expense) throw new Error('Expense name required');
-    await create('Expenses', { 'Cost Basis': 'Total', ...fields, Season: [season.id] });
+    const target = isId(s(fd, 'season')) ? s(fd, 'season') : season.id; // a past season can be chosen on the Year over year page
+    await create('Expenses', { 'Cost Basis': 'Total', ...fields, Season: [target] });
   }
+  refresh();
+}
+
+/* ---------- Remove (archive) ---------- */
+// Nothing is ever deleted: "Remove" ticks Archived, which hides it everywhere. Untick in Airtable (or Undo) to restore.
+const REMOVABLE = ['Schedule', 'Tasks', 'To Order', 'Expenses', 'Albums', 'Photos'];
+export async function setArchived(table: string, id: string, archived: boolean) {
+  await director();
+  if (!REMOVABLE.includes(table) || !isId(id)) throw new Error('Cannot remove that');
+  await update(table, id, { Archived: archived });
+  refresh();
+}
+
+/** Set the cost of an activity (also for past seasons, from the Year over year page). */
+export async function setActivityCost(fd: FormData) {
+  await director();
+  const id = s(fd, 'id');
+  if (!isId(id)) return;
+  await update('Schedule', id, { Cost: s(fd, 'cost') ? Number(s(fd, 'cost')) : null, 'Cost Basis': s(fd, 'basis') || 'Total' });
   refresh();
 }

@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { SubmitButton } from '@/components/Feedback';
+import RemoveButton from '@/components/RemoveButton';
 import { getActiveSeason, listSeasons, GRADES, shortGrade } from '@/lib/data';
 import { seasonLinked } from '@/lib/admin';
 import { seasonBudget } from '@/lib/budget';
@@ -9,6 +10,7 @@ import DayPlan from './DayPlan';
 import { dayLabel, nis } from '@/lib/format';
 
 const TYPES = ['Regular day', 'Trip day', 'Theme day', 'Overnight', 'Evening event'];
+const TONE: Record<string, string> = { 'Trip day': '#E5177E', 'Theme day': '#F08A3C', Overnight: '#27378F', 'Evening event': '#E6B800', 'Regular day': '#5FB8DE' };
 const CATS = ['Staff', 'Location', 'Transport', 'Food', 'Insurance', 'Printing & media', 'Prizes & gifts', 'Activity', 'Supplies', 'Other'];
 const iso = (d: Date) => d.toISOString().slice(0, 10);
 
@@ -97,28 +99,46 @@ export default async function Schedule({ searchParams }: { searchParams: Promise
               <h2 style={{ margin: 0 }}>{edit ? 'Edit activity' : 'New activity'}</h2>
               <Link href={close} scroll={false} className="btn btn-ghost btn-sm">Close</Link>
             </div>
-            <form action={saveActivity} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <form action={saveActivity} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
               <input type="hidden" name="back" value={close} />
               <input type="hidden" name="id" value={edit?.id || ''} />
-              <label className="f">Title<input name="activity" defaultValue={e.Activity} required autoFocus={!edit} /></label>
-              <div className="fgrid">
-                <label className="f">Date <span className="muted" style={{ fontWeight: 400 }}>(empty = idea)</span><input name="date" type="date" defaultValue={e.Date || ''} /></label>
-                <label className="f">Type<select name="type" defaultValue={e.Type || 'Regular day'}>{TYPES.map((t) => <option key={t}>{t}</option>)}</select></label>
-                <label className="f">Start<input name="start" defaultValue={e.Start} /></label>
-                <label className="f">End<input name="end" defaultValue={e.End} /></label>
+              <div className="sec">
+                <label className="f">What is it?<input name="activity" defaultValue={e.Activity} required autoFocus={!edit} placeholder="e.g. Boating trip, Master Chef day" /></label>
+                <label className="f">Which day?
+                  <select name="date" defaultValue={e.Date || ''}>
+                    <option value="">💡 Just an idea for now (no day yet)</option>
+                    {campDays.map((d) => <option key={d} value={d}>{dayLabel(d)}</option>)}
+                    {e.Date && !campDays.includes(e.Date) && <option value={e.Date}>{dayLabel(e.Date)} (outside camp dates)</option>}
+                  </select></label>
+                <div className="fgrid">
+                  <label className="f">Starts<input name="start" defaultValue={e.Start} placeholder="9:30" /></label>
+                  <label className="f">Ends<input name="end" defaultValue={e.End} placeholder="3:00" /></label>
+                </div>
               </div>
-              <fieldset className="f" style={{ border: 0, padding: 0, margin: 0 }}><legend style={{ marginBottom: 8 }}>Who&apos;s going (none = everyone)</legend>
-                <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap' }}>{[...GRADES, 'Staff'].map((g) => <label key={g} className="check" style={{ fontSize: 14 }}><input type="checkbox" name="who" value={g} defaultChecked={(e.Who || []).includes(g)} /> {shortGrade(g)}</label>)}</div>
-              </fieldset>
-              <div className="fgrid">
-                <label className="f">Activity cost (₪)<input name="cost" type="number" defaultValue={e.Cost ?? ''} placeholder="Tickets, venue…" /></label>
-                <label className="f">Cost is<select name="basis" defaultValue={e['Cost Basis'] || 'Total'}><option>Total</option><option>Per camper</option></select></label>
+              <div className="sec">
+                <b>Kind of activity</b>
+                <div className="chipset">{TYPES.map((t) => <label key={t} style={{ ['--tone' as any]: TONE[t] }}><input type="radio" name="type" value={t} defaultChecked={(e.Type || 'Regular day') === t} /><span className="dot" />{t}</label>)}</div>
+                <b>Who&apos;s going</b>
+                <div className="chipset">{[...GRADES, 'Staff'].map((g) => <label key={g}><input type="checkbox" name="who" value={g} defaultChecked={(e.Who || []).includes(g)} />{shortGrade(g) || g}</label>)}<span className="muted" style={{ fontSize: 12.5, alignSelf: 'center' }}>none picked = everyone</span></div>
+                <b>How sure is it?</b>
+                <div className="chipset">{['Idea', 'Maybe', 'Confirmed', 'Booked'].map((p) => <label key={p}><input type="radio" name="planning" value={p} defaultChecked={(e['Planning Status'] || (e.Date ? 'Confirmed' : 'Idea')) === p} />{p}</label>)}</div>
               </div>
-              <label className="f">Planning status<select name="planning" defaultValue={e['Planning Status'] || (e.Date ? 'Confirmed' : 'Idea')}><option>Idea</option><option>Maybe</option><option>Confirmed</option><option>Booked</option></select></label>
-              <label className="f">Notes for parents<textarea name="parents" rows={3} defaultValue={e['Notes for Parents']} /></label>
-              <label className="f">Staff-only notes<textarea name="staffNotes" rows={2} defaultValue={e['Staff Notes']} /></label>
-              <label className="check" style={{ fontSize: 14 }}><input type="checkbox" name="reminder" defaultChecked={!!e['Post Reminder Day Before']} /> Remind parents the day before</label>
-              <div style={{ display: 'flex', gap: 8 }}><SubmitButton className="btn btn-pink" done="Activity saved">Save</SubmitButton></div>
+              <div className="sec">
+                <label className="f">What parents see<textarea name="parents" rows={2} defaultValue={e['Notes for Parents']} placeholder="Bring a towel and change of clothes." /></label>
+                <label className="check" style={{ fontSize: 14 }}><input type="checkbox" name="reminder" defaultChecked={!!e['Post Reminder Day Before']} /> Remind parents the day before</label>
+                <label className="f">Staff-only notes<textarea name="staffNotes" rows={2} defaultValue={e['Staff Notes']} /></label>
+              </div>
+              <details className="sec" open={!!e.Cost}>
+                <summary style={{ fontWeight: 700, cursor: 'pointer', fontSize: 14 }}>Cost of the activity {e.Cost ? `· ₪${e.Cost}` : '(tickets, venue…)'}</summary>
+                <div className="fgrid">
+                  <label className="f">Cost (₪)<input name="cost" type="number" defaultValue={e.Cost ?? ''} /></label>
+                  <label className="f">Cost is<select name="basis" defaultValue={e['Cost Basis'] || 'Total'}><option>Total</option><option>Per camper</option></select></label>
+                </div>
+              </details>
+              <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                <SubmitButton className="btn btn-pink" done="Activity saved">{edit ? 'Save changes' : 'Add activity'}</SubmitButton>
+                {edit && <RemoveButton table="Schedule" id={edit.id} what={`"${edit.fields.Activity}"`} label="Remove activity" after={close} />}
+              </div>
             </form>
 
             {edit && (() => {
@@ -135,6 +155,7 @@ export default async function Schedule({ searchParams }: { searchParams: Promise
                         <input type="hidden" name="id" value={x.id} />
                         <span style={{ textDecoration: x.fields.Status === 'Done' ? 'line-through' : 'none' }}>{x.fields.Task}{x.fields.Due ? <span className="muted"> · {dayLabel(x.fields.Due)}</span> : null}</span>
                         <button className="btn btn-ghost btn-sm" name="status" value={x.fields.Status === 'Done' ? 'To do' : 'Done'}>{x.fields.Status === 'Done' ? 'Undo' : 'Done'}</button>
+                        <RemoveButton table="Tasks" id={x.id} what="this task" label="×" className="xbtn" />
                       </form>
                     ))}
                     <form action={saveTask} className="add"><input type="hidden" name="schedule" value={edit.id} /><input name="task" placeholder="Add a task, e.g. Book bus" required /><input name="due" type="date" style={{ flex: '0 0 140px' }} /><button className="btn btn-ghost btn-sm">Add</button></form>
@@ -147,16 +168,17 @@ export default async function Schedule({ searchParams }: { searchParams: Promise
                         <span>{x.fields.Item}{x.fields.Cost ? <span className="muted"> · ₪{x.fields.Cost}{x.fields['Cost Basis'] === 'Per camper' ? '/girl' : ''}</span> : null}</span>
                         <select name="status" defaultValue={x.fields.Status || 'To buy'} style={{ padding: 4, borderRadius: 8, border: '1px solid var(--field)' }}><option>To buy</option><option>Ordered</option><option>Arrived</option></select>
                         <button className="btn btn-ghost btn-sm">Set</button>
+                        <RemoveButton table="To Order" id={x.id} what="this item" label="×" className="xbtn" />
                       </form>
                     ))}
                     <form action={saveItem} className="add"><input type="hidden" name="schedule" value={edit.id} /><input name="item" placeholder="Item" required /><input name="cost" type="number" placeholder="₪" style={{ flex: '0 0 70px' }} /><select name="basis" style={{ flex: '0 0 96px' }}><option>Total</option><option>Per camper</option></select><button className="btn btn-ghost btn-sm">Add</button></form>
                   </div>
                   <div className="mini">
                     <h3>Other costs <span className="muted" style={{ fontWeight: 400, fontSize: 13 }}>(bus, guide, food…)</span></h3>
-                    {ex.map((x) => <div key={x.id} className="rowi"><span>{x.fields.Expense} <span className="muted">· {x.fields.Category}</span></span><b>₪{(x.fields.Amount || 0).toLocaleString()}{x.fields['Cost Basis'] === 'Per camper' ? '/girl' : ''}</b></div>)}
+                    {ex.map((x) => <div key={x.id} className="rowi"><span>{x.fields.Expense} <span className="muted">· {x.fields.Category}</span></span><b>₪{(x.fields.Amount || 0).toLocaleString()}{x.fields['Cost Basis'] === 'Per camper' ? '/girl' : ''}</b><RemoveButton table="Expenses" id={x.id} what="this cost" label="×" className="xbtn" /></div>)}
                     <form action={saveExpense} className="add"><input type="hidden" name="schedule" value={edit.id} /><input type="hidden" name="date" value={edit.fields.Date || ''} /><input name="expense" placeholder="e.g. Bus" required /><select name="category" defaultValue="Transport" style={{ flex: '0 0 110px' }}>{CATS.map((c) => <option key={c}>{c}</option>)}</select><input name="amount" type="number" placeholder="₪" style={{ flex: '0 0 70px' }} /><button className="btn btn-ghost btn-sm">Add</button></form>
                   </div>
-                  <form action={duplicateActivity}><input type="hidden" name="id" value={edit.id} /><button className="btn btn-ghost btn-sm">Duplicate activity</button></form>
+                  <form action={duplicateActivity}><input type="hidden" name="id" value={edit.id} /><SubmitButton className="btn btn-ghost btn-sm" done="Copied as an idea">Make a copy</SubmitButton></form>
                 </>
               );
             })()}

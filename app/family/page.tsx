@@ -32,7 +32,7 @@ export default async function FamilyPage({ searchParams }: { searchParams: Promi
   ]);
   const today = new Date().toISOString().slice(0, 10);
   const coming = sched.filter((x) => String(x.fields.Date) >= today && (!(x.fields.Who || []).length || (x.fields.Who as string[]).some((g) => grades.includes(g)))).slice(0, 3);
-  const photos = bunkIds.length ? await photosOf(await albumsFor(season, bunkIds), 12) : [];
+  const photos = bunkIds.length ? await photosOf(await albumsFor(season, bunkIds), 6) : [];
   const deposit = s['Deposit Per Girl'] || 0;
   const payLink = s['Payment Link'];
   const days = daysUntil(s['TT Start']);
@@ -120,7 +120,7 @@ export default async function FamilyPage({ searchParams }: { searchParams: Promi
 
             <section style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
               <h2 style={{ fontSize: 20, fontWeight: 800 }}>Latest photos</h2>
-              {photos.length ? <Gallery photos={photos} columns={3} /> : <p className="card muted" style={{ margin: 0 }}>Photos from her bunk appear here during camp.</p>}
+              {photos.length ? <><Gallery photos={photos} columns={3} /><span style={{ fontWeight: 700, fontSize: 14 }}>All albums are on her bunk page.</span></> : <p className="card muted" style={{ margin: 0 }}>Photos from her bunk appear here during camp.</p>}
             </section>
             <div><Link href="/register" className="btn btn-ghost">+ Register another daughter</Link></div>
           </div>

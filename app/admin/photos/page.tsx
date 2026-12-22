@@ -9,16 +9,16 @@ export default async function Photos() {
   const season = await getActiveSeason();
   if (!season) return <h1 className="page-title">No active season</h1>;
   const [albums, bunks] = await Promise.all([albumsFor(season, 'all'), byIds('Bunks', season.fields.Bunks || [])]);
-  const photos = await photosOf(albums, 300);
+  const photos = await photosOf(albums, 1000);
 
   return (
     <>
-      <div><h1 className="page-title" style={{ fontSize: 40 }}>Photos</h1><p className="muted" style={{ margin: '4px 0 0' }}>Photos are private. Each album is shown only to the bunks you choose.</p></div>
+      <div className="ahead"><div><span className="script">For parents</span><h1>Photos</h1><p>Photos are private. Each album is shown only to the bunks you choose. Click an album to see its photos.</p></div></div>
       {!cloudinaryReady() && <p className="notice notice-err">Photo storage (Cloudinary) isn&apos;t connected yet. Add CLOUDINARY_URL in Netlify.</p>}
       <div className="row">
         <section className="card main-col" style={{ gap: 16 }}>
-          <h2 style={{ margin: 0 }}>All albums</h2>
-          {photos.length ? <Albums albums={albums.map((a) => ({ id: a.id, name: a.fields.Album }))} photos={photos} /> : <p className="muted">No photos yet.</p>}
+          <h2 style={{ margin: 0 }}>Albums <span className="muted" style={{ fontSize: 16 }}>· {albums.length}</span></h2>
+          {albums.length ? <Albums canRemove albums={albums.map((a) => ({ id: a.id, name: a.fields.Album, date: a.fields.Date }))} photos={photos} /> : <p className="muted">No albums yet. Create one on the right.</p>}
         </section>
         <div className="side-col">
           <section className="card"><h2>Upload photos</h2><PhotoUploader albums={albums.map((a) => ({ id: a.id, name: a.fields.Album }))} /></section>

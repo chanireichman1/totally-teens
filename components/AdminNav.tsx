@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { UserButton } from '@clerk/nextjs';
+import AccountBox from './AccountBox';
 
 type Counts = { apps: number; pending: number; campers: number; staff: number; review: number; tasks: number };
 
@@ -9,7 +9,7 @@ export default function AdminNav({ season, counts }: { season: string; counts: C
   const path = usePathname();
   const router = useRouter();
   const groups: [string, [string, string, number?, boolean?][]][] = [
-    ['', [['/admin', 'Overview']]],
+    ['', [['/admin', 'Overview'], ['/admin/insights', 'Year over year']]],
     ['REGISTRATION', [['/admin/registrations', 'Applications', counts.pending, true], ['/admin/families', 'Families'], ['/admin/payments', 'Payments']]],
     ['CAMP', [['/admin/campers', 'Campers', counts.campers], ['/admin/staff', 'Staff', counts.staff]]],
     ['HIRING', [['/admin/staff/applications', 'Staff applications', counts.review, true]]],
@@ -41,7 +41,7 @@ export default function AdminNav({ season, counts }: { season: string; counts: C
       <div style={{ marginTop: 'auto', display: 'flex', flexDirection: 'column', gap: 12 }}>
         <Link href="/admin/seasons" className={`side-link${path === '/admin/seasons' ? ' on' : ''}`}>⚙ Settings</Link>
         <a href="https://airtable.com/appKnI7HLOpDMlcfb" target="_blank" rel="noreferrer" className="side-link">Open Airtable ↗</a>
-        <UserButton />
+        <AccountBox dark />
       </div>
     </aside>
   );

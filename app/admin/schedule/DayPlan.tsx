@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { SubmitButton } from '@/components/Feedback';
+import RemoveButton from '@/components/RemoveButton';
 import { quickActivity, scheduleIdea, saveTask, saveItem } from '../actions';
 import { nis } from '@/lib/format';
 
@@ -75,14 +76,17 @@ export default function DayPlan({ days, day, items, today }: { days: string[]; d
                   <div className="thead">
                     <div style={{ minWidth: 0 }}>
                       <span className="ttype">{i.type || 'Activity'}{i.who.length ? ` · ${i.who.map(short).join(', ')}` : ' · everyone'}</span>
-                      <h3>{i.title}</h3>
+                      <h3><Link href={`/admin/schedule?day=${day}&edit=${i.id}`} scroll={false} className="tlink">{i.title}</Link></h3>
                       {i.parents && <p className="muted" style={{ margin: '2px 0 0', fontSize: 13.5 }}>Parents see: {i.parents}</p>}
                     </div>
                     <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexShrink: 0 }}>
                       {i.planning && i.planning !== 'Confirmed' && <span className={`pill ${i.planning === 'Booked' ? 'pill-green' : 'pill-yellow'}`}>{i.planning}</span>}
                       {i.cost > 0 && <span className="pill pill-gray">{nis(i.cost)}</span>}
                       {all > 0 && <span className={`pill ${done === all ? 'pill-green' : 'pill-pink'}`}>{done}/{all} ready</span>}
-                      <Link href={`/admin/schedule?day=${day}&edit=${i.id}`} scroll={false} className="btn btn-ghost btn-sm">Edit</Link>
+                      <span className="tactions">
+                        <Link href={`/admin/schedule?day=${day}&edit=${i.id}`} scroll={false} className="btn btn-ghost btn-sm">✎ Edit</Link>
+                        <RemoveButton table="Schedule" id={i.id} what={`"${i.title}"`} />
+                      </span>
                     </div>
                   </div>
                   <div className="tlists">
@@ -92,7 +96,8 @@ export default function DayPlan({ days, day, items, today }: { days: string[]; d
                         <form key={t.id} action={saveTask} className={`tick${t.done ? ' done' : ''}`}>
                           <input type="hidden" name="id" value={t.id} />
                           <button name="status" value={t.done ? 'To do' : 'Done'} aria-label={t.done ? 'Mark not done' : 'Mark done'}>{t.done ? '✓' : ''}</button>
-                          <span>{t.name}{(t.owner || t.due) && <em>{[t.owner, t.due && wk(t.due, { month: 'short', day: 'numeric' })].filter(Boolean).join(' · ')}</em>}</span>
+                          <span style={{ flex: 1 }}>{t.name}{(t.owner || t.due) && <em>{[t.owner, t.due && wk(t.due, { month: 'short', day: 'numeric' })].filter(Boolean).join(' · ')}</em>}</span>
+                          <RemoveButton table="Tasks" id={t.id} what="this task" label="×" className="xbtn" />
                         </form>
                       ))}
                       <form action={saveTask} className="addline"><input type="hidden" name="schedule" value={i.id} /><input name="task" placeholder="+ Add a task" required aria-label="New task" /><SubmitButton className="btn btn-ghost btn-sm" done="Task added">Add</SubmitButton></form>
@@ -103,7 +108,8 @@ export default function DayPlan({ days, day, items, today }: { days: string[]; d
                         <form key={x.id} action={saveItem} className={`tick${x.status === 'Arrived' ? ' done' : ''}`}>
                           <input type="hidden" name="id" value={x.id} />
                           <button name="status" value={NEXT[x.status] || 'Ordered'} aria-label={`Mark ${NEXT[x.status]}`}>{x.status === 'Arrived' ? '✓' : x.status === 'Ordered' ? '•' : ''}</button>
-                          <span>{x.name}<em className={x.status === 'Ordered' ? 'ord' : ''}>{x.status}</em></span>
+                          <span style={{ flex: 1 }}>{x.name}<em className={x.status === 'Ordered' ? 'ord' : ''}>{x.status}</em></span>
+                          <RemoveButton table="To Order" id={x.id} what="this item" label="×" className="xbtn" />
                         </form>
                       ))}
                       <form action={saveItem} className="addline"><input type="hidden" name="schedule" value={i.id} /><input name="item" placeholder="+ Add something to buy" required aria-label="New shopping item" /><SubmitButton className="btn btn-ghost btn-sm" done="Added to shopping">Add</SubmitButton></form>
@@ -118,9 +124,10 @@ export default function DayPlan({ days, day, items, today }: { days: string[]; d
             <div className="ttime"><b>+</b></div>
             <form action={quickActivity} className="tcard quick">
               <input type="hidden" name="date" value={day} />
-              <input name="activity" placeholder="Add an activity to this day…" required aria-label="Activity" style={{ flex: '1 1 240px' }} />
-              <input name="start" placeholder="Start" aria-label="Start time" style={{ width: 80 }} />
-              <input name="end" placeholder="End" aria-label="End time" style={{ width: 80 }} />
+              <b style={{ flex: '1 1 100%', fontSize: 14, color: 'var(--navy)' }}>Add an activity to {wk(day, { weekday: 'long', month: 'short', day: 'numeric' })}</b>
+              <input name="activity" placeholder="What is it? e.g. Pizza party" required aria-label="Activity" style={{ flex: '1 1 240px' }} />
+              <input name="start" placeholder="From 9:30" aria-label="Start time" style={{ width: 100 }} />
+              <input name="end" placeholder="To 3:00" aria-label="End time" style={{ width: 100 }} />
               <select name="type" aria-label="Type">{TYPES.map((t) => <option key={t}>{t}</option>)}</select>
               <SubmitButton className="btn btn-pink btn-sm" done="Activity added">Add activity</SubmitButton>
             </form>
@@ -135,12 +142,16 @@ export default function DayPlan({ days, day, items, today }: { days: string[]; d
                 <input type="hidden" name="id" value={i.id} /><input type="hidden" name="date" value={day} />
                 <span><b>{i.title}</b><span className="muted"> · {i.type}{i.tasks.length + i.shop.length ? ` · ${i.tasks.length + i.shop.length} linked` : ''}</span></span>
                 <Link href={`/admin/schedule?day=${day}&edit=${i.id}`} scroll={false} className="muted" style={{ fontSize: 13, fontWeight: 700 }}>Edit</Link>
+                <RemoveButton table="Schedule" id={i.id} what={`"${i.title}"`} label="×" className="xbtn" />
                 <SubmitButton className="btn btn-ghost btn-sm" done="Added to the day">Put on {wk(day, { weekday: 'short', day: 'numeric' })}</SubmitButton>
               </form>
             ))}
-            <Link href={`/admin/schedule?day=${day}&new=idea`} scroll={false} style={{ fontWeight: 700, fontSize: 14 }}>+ New idea</Link>
           </section>
         )}
+        <div style={{ display: 'flex', gap: 10 }}>
+          <Link href={`/admin/schedule?day=${day}&new=${day}`} scroll={false} className="btn btn-ghost btn-sm">+ Activity with all the details</Link>
+          <Link href={`/admin/schedule?day=${day}&new=idea`} scroll={false} className="btn btn-ghost btn-sm">💡 Save an idea for later</Link>
+        </div>
       </div>
     </div>
   );

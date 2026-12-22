@@ -31,7 +31,7 @@ export default async function StaffProfile({ params }: { params: Promise<{ id: s
           <StaffPhotoUpload staffId={person.id} has={!!photo} />
           {!cloudinaryReady() && <span className="muted" style={{ fontSize: 12 }}>Photo uploads start working once CLOUDINARY_URL is added on Netlify.</span>}
           <h2 style={{ margin: '4px 0 0', fontSize: 24 }}>{p['Full Name']}</h2>
-          <span style={{ fontSize: 12, fontWeight: 800, letterSpacing: .8, color: 'var(--pink)', textTransform: 'uppercase' }}>{a ? `${a.Position}${row?.bunk ? ` · ${row.bunk.fields['Bunk Name']}` : ''}` : 'Not applied this season'}</span>
+          <span style={{ fontSize: 12, fontWeight: 800, letterSpacing: .8, color: 'var(--pink)', textTransform: 'uppercase' }}>{a ? a.Position : 'Not applied this season'}{row?.bunk && <> · <Link href={`/admin/campers?bunk=${row.bunk.id}`} style={{ color: 'inherit' }}>{row.bunk.fields['Bunk Name']}</Link></>}</span>
           {a && <span className={`pill ${a.Status === 'Accepted' ? 'pill-green' : a.Status === 'Declined' ? 'pill-gray' : 'pill-pink'}`}>{a.Status}</span>}
           <dl>
             <div><dt>Phone</dt><dd>{p.Phone ? <a href={`tel:${String(p.Phone).replace(/[^\d+]/g, '')}`}>{p.Phone}</a> : '—'}</dd></div>

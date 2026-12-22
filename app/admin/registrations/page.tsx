@@ -43,37 +43,48 @@ export default async function Applications({ searchParams }: { searchParams: Pro
         </form>
       </div>
 
-      <section className="card" style={{ padding: 0 }}>
-        <div className="tbl-wrap" style={{ overflow: 'visible' }}><table className="tbl">
-          <thead><tr><th>#</th><th>CAMPER</th><th>GRADE</th><th>PARENTS</th><th>APPLIED</th><th>STATUS</th><th>PAID</th><th>BUNK</th><th className="no-print"></th></tr></thead>
-          <tbody>{shown.map(({ reg, camper, family, bunk }, i) => {
-            const f = reg.fields;
-            const med = medical(camper?.fields['Allergies / Medical Info']);
-            return (
-              <tr key={reg.id}>
-                <td className="muted">{i + 1}</td>
-                <td><Link className="namelink" href={`/admin/camper/${reg.id}`}>{camper?.fields['Camper Name']}</Link>
-                  <div style={{ display: 'flex', gap: 4, marginTop: 3 }}>{f['New or Returning'] === 'Returning' ? <span className="chip pink">Returning</span> : <span className="chip">New</span>}{med && <span className="pill pill-red" style={{ fontSize: 11, padding: '2px 8px' }} title={med}>Medical</span>}</div></td>
-                <td>{shortGrade(f.Grade)}</td>
-                <td style={{ fontSize: 13 }}>{family?.fields['Family Name']}<div className="muted">{family?.fields['Mother Phone'] || family?.fields['Father Phone']}</div></td>
-                <td className="muted" style={{ fontSize: 13, whiteSpace: 'nowrap' }}>{fmtDate(String(f['Submitted At'] || reg.createdTime).slice(0, 10))}</td>
-                <td>{statusPill(f.Status, f['Deposit Paid'])}</td>
-                <td style={{ whiteSpace: 'nowrap', fontSize: 13 }}><b>{nis(f['Amount Paid'])}</b><div className="muted">{(f.Balance || 0) > 0 ? `owes ${nis(f.Balance)}` : 'paid in full'}</div></td>
-                <td>
-                  <span className="print-only">{bunk?.fields['Bunk Name'] || '—'}</span>
-                  <form action={setRegistration} className="no-print"><input type="hidden" name="reg" value={reg.id} />
-                    <AutoSelect name="bunk" defaultValue={bunk?.id || ''} style={{ padding: 6, borderRadius: 8, border: '1px solid var(--field)', maxWidth: 150 }} aria-label="Bunk">
-                      <option value="">No bunk</option>{bunks.map((b) => <option key={b.id} value={b.id}>{b.fields['Bunk Name']}</option>)}
-                    </AutoSelect>
-                  </form>
-                </td>
-                <td className="no-print" style={{ textAlign: 'right' }}>{f.Status !== 'Cancelled' && <RecordPayment reg={reg} deposit={deposit} label={f['Deposit Paid'] ? undefined : 'Record deposit'} />}</td>
-              </tr>
-            );
-          })}</tbody>
-        </table></div>
-        {shown.length === 0 && <p className="muted" style={{ padding: 24 }}>No applications match.</p>}
-      </section>
+      {shown.length === 0 && <p className="card muted">No applications match.</p>}
+      {GRADES.filter((g) => !sp.grade || g === sp.grade).map((grade) => {
+        const group = shown.filter((r) => r.reg.fields.Grade === grade);
+        if (!group.length) return null;
+        const inN = group.filter((r) => r.reg.fields.Status === 'In').length;
+        const cap = season.fields['Bunk Capacity'] || 20;
+        return (
+          <section key={grade} className="card" style={{ padding: 0 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '18px 22px 4px', gap: 14, flexWrap: 'wrap' }}>
+              <h2 style={{ margin: 0 }}>{shortGrade(grade)} grade <span className="muted" style={{ fontSize: 16 }}>· {group.length} {group.length === 1 ? 'application' : 'applications'}</span></h2>
+              <span style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13, fontWeight: 700 }}>{inN} in / {cap}<span className="bar" style={{ width: 120 }}><span style={{ width: `${Math.min(100, (inN / cap) * 100)}%`, background: 'var(--pink)' }} /></span></span>
+            </div>
+            <div className="tbl-wrap" style={{ overflow: 'visible' }}><table className="tbl">
+              <thead><tr><th>#</th><th>CAMPER</th><th>PARENTS</th><th>APPLIED</th><th>STATUS</th><th>PAID</th><th>BUNK</th><th className="no-print"></th></tr></thead>
+              <tbody>{group.map(({ reg, camper, family, bunk }, i) => {
+                const f = reg.fields;
+                const med = medical(camper?.fields['Allergies / Medical Info']);
+                return (
+                  <tr key={reg.id}>
+                    <td className="muted">{i + 1}</td>
+                    <td><Link className="namelink" href={`/admin/camper/${reg.id}`}>{camper?.fields['Camper Name']}</Link>
+                      <div style={{ display: 'flex', gap: 4, marginTop: 3 }}>{f['New or Returning'] === 'Returning' ? <span className="chip pink">Returning</span> : <span className="chip">New</span>}{med && <span className="pill pill-red" style={{ fontSize: 11, padding: '2px 8px' }} title={med}>Medical</span>}</div></td>
+                    <td style={{ fontSize: 13 }}><Link className="namelink" style={{ fontWeight: 600 }} href={`/admin/families?q=${encodeURIComponent(family?.fields['Family Name'] || '')}`}>{family?.fields['Family Name']}</Link><div className="muted">{family?.fields['Mother Phone'] || family?.fields['Father Phone']}</div></td>
+                    <td className="muted" style={{ fontSize: 13, whiteSpace: 'nowrap' }}>{fmtDate(String(f['Submitted At'] || reg.createdTime).slice(0, 10))}</td>
+                    <td>{statusPill(f.Status, f['Deposit Paid'])}</td>
+                    <td style={{ whiteSpace: 'nowrap', fontSize: 13 }}><b>{nis(f['Amount Paid'])}</b><div className="muted">{(f.Balance || 0) > 0 ? `owes ${nis(f.Balance)}` : 'paid in full'}</div></td>
+                    <td>
+                      <span className="print-only">{bunk?.fields['Bunk Name'] || '—'}</span>
+                      <form action={setRegistration} className="no-print"><input type="hidden" name="reg" value={reg.id} />
+                        <AutoSelect name="bunk" defaultValue={bunk?.id || ''} style={{ padding: 6, borderRadius: 8, border: '1px solid var(--field)', maxWidth: 150 }} aria-label="Bunk">
+                          <option value="">No bunk</option>{bunks.map((b) => <option key={b.id} value={b.id}>{b.fields['Bunk Name']}</option>)}
+                        </AutoSelect>
+                      </form>
+                    </td>
+                    <td className="no-print" style={{ textAlign: 'right' }}>{f.Status !== 'Cancelled' && <RecordPayment reg={reg} deposit={deposit} label={f['Deposit Paid'] ? undefined : 'Record deposit'} />}</td>
+                  </tr>
+                );
+              })}</tbody>
+            </table></div>
+          </section>
+        );
+      })}
     </>
   );
 }

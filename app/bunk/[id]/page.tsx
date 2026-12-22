@@ -118,7 +118,7 @@ export default async function BunkPage({ params }: { params: Promise<{ id: strin
 
         <section id="photos" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
           <h2 style={{ fontSize: 24, fontWeight: 800 }}>Albums</h2>
-          {photos.length ? <Albums albums={albums.map((a) => ({ id: a.id, name: a.fields.Album }))} photos={photos} /> : <p className="muted">Photos appear here during camp.</p>}
+          {photos.length ? <Albums albums={albums.map((a) => ({ id: a.id, name: a.fields.Album, date: a.fields.Date }))} photos={photos} /> : <p className="muted">Photos appear here during camp.</p>}
         </section>
         <p className="muted" style={{ fontSize: 13 }}>Photos are private to families and staff of this bunk. Please don&apos;t share them publicly. <Link href="/family">Back to family page</Link></p>
       </div>

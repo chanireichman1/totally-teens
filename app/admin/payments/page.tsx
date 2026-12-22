@@ -49,7 +49,7 @@ export default async function Payments({ searchParams }: { searchParams: Promise
             return (
               <tr key={reg.id}>
                 <td><Link className="namelink" href={`/admin/camper/${reg.id}`}>{camper?.fields['Camper Name']}</Link></td>
-                <td>{family?.fields['Family Name']}<div className="muted" style={{ fontSize: 12 }}>{family?.fields['Mother Phone']}</div></td>
+                <td><Link className="namelink" style={{ fontWeight: 600 }} href={`/admin/families?q=${encodeURIComponent(family?.fields['Family Name'] || '')}`}>{family?.fields['Family Name']}</Link><div className="muted" style={{ fontSize: 12 }}>{family?.fields['Mother Phone']}</div></td>
                 <td>{shortGrade(f.Grade)}</td>
                 <td>{statusPill(f.Status, f['Deposit Paid'])}</td>
                 <td>{nis(f.Price)}</td><td>{nis(f['Amount Paid'])}</td>

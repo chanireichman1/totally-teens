@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { UserButton } from '@clerk/nextjs';
+import AccountBox from './AccountBox';
 
 type Item = { href: string; label: string };
 
@@ -15,7 +15,7 @@ export default function PortalHeader({ items = [], active, badge }: { items?: It
           {items.map((i) => (
             <Link key={i.href} href={i.href} className={active === i.href ? 'active' : ''}>{i.label}</Link>
           ))}
-          <UserButton />
+          <AccountBox />
         </nav>
       </div>
     </header>

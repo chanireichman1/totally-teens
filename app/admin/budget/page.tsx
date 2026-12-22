@@ -1,3 +1,5 @@
+import RemoveButton from '@/components/RemoveButton';
+import { SubmitButton } from '@/components/Feedback';
 import Link from 'next/link';
 import { seasonBudget } from '@/lib/budget';
 import { saveExpense } from '../actions';
@@ -25,13 +27,13 @@ export default async function Budget({ searchParams }: { searchParams: Promise<{
 
   return (
     <>
-      <div><h1 className="page-title" style={{ fontSize: 40 }}>Budget</h1>
-        <p className="muted" style={{ margin: '4px 0 0' }}>Every cost in one place: activity costs from the schedule, shopping items and other expenses. Per-camper costs are multiplied by {girls} girls (registered, not cancelled). Activity ideas without a date are not counted.</p></div>
+      <div className="ahead"><div><span className="script">Planning</span><h1>Budget</h1>
+        <p>Every cost in one place: activity costs from the schedule, shopping items and other expenses. Per-camper costs are multiplied by {girls} girls (registered, not cancelled). Activity ideas without a date are not counted.</p></div></div>
 
       <div className="kpis">
-        <div className="kpi"><span className="muted" style={label}>Expected income</span><b>{income.toLocaleString()}</b><span className="muted" style={label}>{nis(collected)} collected</span></div>
-        <div className="kpi"><span className="muted" style={label}>Planned costs</span><b>{costs.toLocaleString()}</b><span className="muted" style={label}>{nis(spent)} already spent</span></div>
-        <div className="kpi"><span className="muted" style={label}>Expected profit</span><b style={{ color: profit < 0 ? '#A1201A' : undefined }}>{profit.toLocaleString()}</b><span className="muted" style={label}>{income ? Math.round((profit / income) * 100) : 0}% of income</span></div>
+        <div className="kpi"><span className="muted" style={label}>Expected income</span><b>{nis(income)}</b><span className="muted" style={label}>{nis(collected)} collected</span></div>
+        <div className="kpi"><span className="muted" style={label}>Planned costs</span><b>{nis(costs)}</b><span className="muted" style={label}>{nis(spent)} already spent</span></div>
+        <div className="kpi"><span className="muted" style={label}>Expected profit</span><b style={{ color: profit < 0 ? '#A1201A' : undefined }}>{nis(profit)}</b><span className="muted" style={label}>{income ? Math.round((profit / income) * 100) : 0}% of income</span></div>
         <div className="kpi"><span className="muted" style={label}>Cost per girl</span><b>{nis(perGirl)}</b><span className="muted" style={label}>per girl who is in</span></div>
       </div>
 
@@ -84,7 +86,7 @@ export default async function Budget({ searchParams }: { searchParams: Promise<{
         <label className="f" style={{ width: 150 }}>Date<input name="date" type="date" /></label>
         <label className="f" style={{ width: 140 }}>Vendor<input name="vendor" /></label>
         <label className="check" style={{ fontSize: 14, marginBottom: 10 }}><input type="checkbox" name="paid" /> Paid</label>
-        <button className="btn btn-pink">Add expense</button>
+        <SubmitButton className="btn btn-pink" done="Expense added">Add expense</SubmitButton>
       </form>
 
       <section className="card" style={{ padding: 0 }}>
@@ -93,20 +95,21 @@ export default async function Budget({ searchParams }: { searchParams: Promise<{
           <div className="tabs">{[['all', 'All'], ['activity', 'Activities'], ['shopping', 'Shopping'], ['expense', 'Other expenses'], ['unpaid', 'Not paid yet']].map(([k, l]) => <a key={k} href={`?show=${k}`} className={show === k ? 'on' : ''}>{l}</a>)}</div>
         </div>
         <div className="tbl-wrap"><table className="tbl">
-          <thead><tr><th>COST</th><th>CATEGORY</th><th>ACTIVITY / DATE</th><th>AMOUNT</th><th>TOTAL</th><th>PAID</th></tr></thead>
+          <thead><tr><th>COST</th><th>CATEGORY</th><th>ACTIVITY / DATE</th><th>AMOUNT</th><th>TOTAL</th><th>PAID</th><th></th></tr></thead>
           <tbody>{shown.map((l) => (
             <tr key={l.id}>
               <td style={{ fontWeight: 700 }}>{l.name}<div className="muted" style={{ fontSize: 12, fontWeight: 400 }}>{l.source === 'Expense' ? 'Expense' : l.source === 'Shopping' ? <Link href="/admin/shopping">Shopping list</Link> : <Link href={`/admin/schedule?edit=${l.id}`}>Schedule</Link>}</div></td>
               <td>{l.category}</td>
-              <td>{l.activityId && l.source !== 'Activity' ? <Link href={`/admin/schedule?edit=${l.activityId}`}>{actName(l.activityId)}</Link> : null}{l.date ? <div className="muted" style={{ fontSize: 12 }}>{fmtDate(l.date)}</div> : null}</td>
+              <td>{l.activityId && l.source !== 'Activity' ? <Link className="namelink" href={`/admin/schedule?edit=${l.activityId}`}>{actName(l.activityId)}</Link> : null}{l.date ? <div className="muted" style={{ fontSize: 12 }}>{fmtDate(l.date)}</div> : null}</td>
               <td style={{ whiteSpace: 'nowrap' }}>{nis(l.amount)}{l.basis === 'Per camper' ? ' /girl' : ''}</td>
               <td style={{ fontWeight: 700, whiteSpace: 'nowrap' }}>{nis(l.total)}</td>
               <td>{l.source === 'Expense' ? (
                 <form action={saveExpense}><input type="hidden" name="id" value={l.id} /><input type="hidden" name="paid" value={l.spent ? '0' : '1'} /><button className={`btn btn-sm ${l.spent ? 'btn-ghost' : 'btn-navy'}`}>{l.spent ? 'Paid ✓' : 'Mark paid'}</button></form>
               ) : <span className={`pill ${l.spent ? 'pill-green' : 'pill-gray'}`}>{l.status}</span>}</td>
+              <td style={{ textAlign: 'right' }}>{l.source === 'Expense' ? <RemoveButton table="Expenses" id={l.id} what="this expense" label="×" className="xbtn" /> : l.source === 'Shopping' ? <RemoveButton table="To Order" id={l.id} what="this item" label="×" className="xbtn" /> : null}</td>
             </tr>
           ))}</tbody>
-          {shown.length > 0 && <tfoot><tr><td colSpan={4} style={{ fontWeight: 700, padding: '14px 22px' }}>Total</td><td style={{ fontWeight: 800 }}>{nis(shown.reduce((a, l) => a + l.total, 0))}</td><td /></tr></tfoot>}
+          {shown.length > 0 && <tfoot><tr><td colSpan={4} style={{ fontWeight: 700, padding: '14px 22px' }}>Total</td><td style={{ fontWeight: 800 }}>{nis(shown.reduce((a, l) => a + l.total, 0))}</td><td /><td /></tr></tfoot>}
         </table></div>
         {shown.length === 0 && <p className="muted" style={{ padding: 24 }}>Nothing here.</p>}
       </section>

@@ -4,3 +4,6 @@ export function fmtDate(d?: string, opts: Intl.DateTimeFormatOptions = { month: 
 }
 export const dayLabel = (d?: string) => fmtDate(d, { weekday: 'short', month: 'short', day: 'numeric' });
 export const nis = (n?: number) => `${Number(n || 0) < 0 ? '−' : ''}₪${Math.abs(Number(n || 0)).toLocaleString('en-US')}`;
+
+/** Link to an activity in the schedule (opens it on its day). */
+export const actHref = (a: { id: string; fields: { Date?: string } }) => `/admin/schedule?${a.fields.Date ? `day=${a.fields.Date}&` : ''}edit=${a.id}`;

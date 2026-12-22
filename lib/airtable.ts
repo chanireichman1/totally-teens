@@ -38,7 +38,7 @@ export function idsFormula(ids: string[]) {
   return `OR(${ids.map((id) => `RECORD_ID()=${q(id)}`).join(',')})`;
 }
 
-type ListOpts = { filterByFormula?: string; sort?: { field: string; direction?: 'asc' | 'desc' }[]; fields?: string[]; maxRecords?: number };
+type ListOpts = { filterByFormula?: string; sort?: { field: string; direction?: 'asc' | 'desc' }[]; fields?: string[]; maxRecords?: number; withArchived?: boolean };
 
 export async function list<F = Record<string, any>>(table: string, opts: ListOpts = {}): Promise<Rec<F>[]> {
   const out: Rec<F>[] = [];
@@ -57,7 +57,8 @@ export async function list<F = Record<string, any>>(table: string, opts: ListOpt
     out.push(...data.records);
     offset = data.offset;
   } while (offset);
-  return out;
+  // Things removed on the website are archived, never deleted: hide them everywhere.
+  return opts.withArchived ? out : out.filter((r) => !(r.fields as any).Archived);
 }
 
 /** Fetch many records by ID (chunks to keep formulas short). */

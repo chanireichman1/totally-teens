@@ -36,7 +36,7 @@ export default async function CamperProfile({ params }: { params: Promise<{ id: 
               <form action={setRegistration}><input type="hidden" name="reg" value={reg.id} />
                 <AutoSelect name="bunk" defaultValue={bunk?.id || ''} style={{ padding: 8, borderRadius: 8, border: '1px solid var(--field)', width: '100%' }} aria-label="Bunk">
                   <option value="">No bunk yet</option>{data.bunks.map((b) => <option key={b.id} value={b.id}>{b.fields['Bunk Name']}</option>)}
-                </AutoSelect></form>} />
+                </AutoSelect>{bunk && <Link href={`/admin/campers?bunk=${bunk.id}`} style={{ fontSize: 13, fontWeight: 700, display: 'inline-block', marginTop: 6 }}>See her bunk →</Link>}</form>} />
             <Item k="School" v={c.School} />
             <Item k="Her phone" v={c['Camper Cell'] && tel(c['Camper Cell'])} />
             <Item k="T.Z." v={c['T.Z. Number']} />
@@ -63,7 +63,7 @@ export default async function CamperProfile({ params }: { params: Promise<{ id: 
             <section className="card" style={{ flex: '1 1 300px', gap: 10 }}>
               <h2 style={{ margin: 0 }}>Family</h2>
               <dl className="profile" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, margin: 0 }}>
-                <Item k="Family" v={fam['Family Name']} />
+                <Item k="Family" v={<Link className="namelink" href={`/admin/families?q=${encodeURIComponent(fam['Family Name'] || '')}`}>{fam['Family Name']}</Link>} />
                 <Item k="Login email" v={fam['Login Email']} />
                 <Item k="Mother" v={<>{fam['Mother Name']} {tel(fam['Mother Phone'])}</>} />
                 <Item k="Father" v={<>{fam['Father Name']} {tel(fam['Father Phone'])}</>} />

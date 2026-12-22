@@ -1,3 +1,4 @@
+import { SubmitButton } from '@/components/Feedback';
 import { getActiveSeason, byIds } from '@/lib/data';
 import { postAnnouncement, setAnnouncementStatus } from '../actions';
 import { fmtDate } from '@/lib/format';
@@ -17,7 +18,8 @@ export default async function Announcements({ searchParams }: { searchParams: Pr
     ...((a.fields.Audience || []).filter((x: string) => x !== 'All parents' && x !== 'Staff')),
     ...((a.fields.Audience || []).includes('Staff') ? ['Staff'] : []),
   ];
-  const shown = items.filter((a) => {
+  const live = items.filter((a) => a.fields.Status !== 'Archived');
+  const shown = live.filter((a) => {
     if (view === 'all') return true;
     if (view === 'staff') return (a.fields.Audience || []).includes('Staff');
     // A bunk sees what was sent to it and to all parents
@@ -27,7 +29,7 @@ export default async function Announcements({ searchParams }: { searchParams: Pr
 
   return (
     <>
-      <div><h1 className="page-title" style={{ fontSize: 40 }}>Announcements</h1><p className="muted" style={{ margin: '4px 0 0' }}>Pick who it goes to. It shows on their family page, bunk page or staff portal.</p></div>
+      <div className="ahead"><div><span className="script">For parents and staff</span><h1>Announcements</h1><p>Pick who it goes to. It shows on their family page, bunk page or staff portal.</p></div></div>
       <div className="row">
         <form action={postAnnouncement} className="card main-col" style={{ gap: 18 }}>
           <h2 style={{ margin: 0 }}>New announcement</h2>
@@ -45,7 +47,7 @@ export default async function Announcements({ searchParams }: { searchParams: Pr
             <label className="check" style={{ alignSelf: 'end', fontSize: 14 }}><input type="checkbox" name="pinned" /> Pin to top</label>
           </div>
           <div style={{ display: 'flex', gap: 10, borderTop: '1px solid #EEF0F7', paddingTop: 18 }}>
-            <button className="btn btn-pink">Post</button>
+            <SubmitButton className="btn btn-pink" done="Posted">Post</SubmitButton>
             <button className="btn btn-ghost" name="draft" value="1">Save draft</button>
           </div>
         </form>
@@ -65,6 +67,7 @@ export default async function Announcements({ searchParams }: { searchParams: Pr
                 <input type="hidden" name="id" value={a.id} />
                 {a.fields.Status !== 'Posted' && <button className="btn btn-ghost btn-sm" name="status" value="Posted">Post now</button>}
                 {a.fields.Status !== 'Draft' && <button className="btn btn-ghost btn-sm" name="status" value="Draft">Hide</button>}
+                <button className="btn-remove" name="status" value="Archived">Remove</button>
               </form>
             </div>
           ))}

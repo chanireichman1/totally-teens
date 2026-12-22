@@ -1,3 +1,5 @@
+import Link from 'next/link';
+import { SubmitButton } from '@/components/Feedback';
 import { seasonRegistrations } from '@/lib/admin';
 import { list } from '@/lib/airtable';
 import { shortGrade } from '@/lib/data';
@@ -22,13 +24,16 @@ export default async function Families({ searchParams }: { searchParams: Promise
 
   return (
     <>
-      <h1 className="page-title" style={{ fontSize: 40 }}>Families</h1>
-      <form className="card" style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'flex-end', padding: '18px 22px' }}>
-        <label className="f">Search<input name="q" defaultValue={sp.q} placeholder="Family, parent or email" /></label>
-        <label className="f">Show<select name="all" defaultValue={showAll ? '1' : ''}><option value="">{season.fields.Season} families</option><option value="1">All families (every year)</option></select></label>
-        <button className="btn btn-navy btn-sm">Filter</button>
-        <span className="muted" style={{ marginLeft: 'auto' }}>{shown.length} families</span>
-      </form>
+      <div className="ahead"><div><span className="script">Registration</span><h1>Families</h1><p>Every family, their parents&apos; phones and their daughters. Click a daughter for her full profile.</p></div></div>
+      <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between' }}>
+        <div className="tabs"><a href={`?${sp.q ? `q=${encodeURIComponent(sp.q)}` : ''}`} className={!showAll ? 'on' : ''}>{season.fields.Season} <span className="muted">{seasonFamIds.size}</span></a><a href={`?all=1${sp.q ? `&q=${encodeURIComponent(sp.q)}` : ''}`} className={showAll ? 'on' : ''}>All years</a></div>
+        <form className="filters" style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          {showAll && <input type="hidden" name="all" value="1" />}
+          <input name="q" defaultValue={sp.q} placeholder="Family, parent or email" style={{ padding: '9px 12px', borderRadius: 10, border: '1px solid var(--field)', width: 240 }} />
+          <button className="btn btn-navy btn-sm">Search</button>
+          <span className="muted" style={{ fontSize: 13 }}>{shown.length} families</span>
+        </form>
+      </div>
 
       <section className="card" style={{ padding: 0 }}>
         <div className="tbl-wrap"><table className="tbl">
@@ -43,20 +48,20 @@ export default async function Families({ searchParams }: { searchParams: Promise
               <tr key={fam.id}>
                 <td style={{ fontWeight: 700 }}>{f['Family Name']}<div className="muted" style={{ fontSize: 12, fontWeight: 400 }}>{f.Address || ''}</div><div className="muted" style={{ fontSize: 12, fontWeight: 400 }}>{f['Login Email'] || 'no login email'}</div></td>
                 <td style={{ fontSize: 13, lineHeight: 1.6 }}>
-                  {f['Mother Name'] && <div><b>{f['Mother Name']}</b> {f['Mother Phone'] && <a href={`tel:${f['Mother Phone']}`}>{f['Mother Phone']}</a>}</div>}
-                  {f['Father Name'] && <div><b>{f['Father Name']}</b> {f['Father Phone'] && <a href={`tel:${f['Father Phone']}`}>{f['Father Phone']}</a>}</div>}
+                  {f['Mother Name'] && <div><b>{f['Mother Name']}</b> {f['Mother Phone'] && <a style={{ whiteSpace: 'nowrap' }} href={`tel:${f['Mother Phone']}`}>{f['Mother Phone']}</a>}</div>}
+                  {f['Father Name'] && <div><b>{f['Father Name']}</b> {f['Father Phone'] && <a style={{ whiteSpace: 'nowrap' }} href={`tel:${f['Father Phone']}`}>{f['Father Phone']}</a>}</div>}
                   {f['Home Phone'] && <div className="muted">Home {f['Home Phone']}</div>}
                 </td>
                 <td style={{ fontSize: 13 }}>
                   {kids.length === 0 && <span className="muted">{seasonFamIds.has(fam.id) ? '' : 'Not registered'}</span>}
-                  {kids.map((k) => <div key={k.reg.id} style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 4 }}><b>{k.camper?.fields['Camper Name']}</b><span className="muted">{shortGrade(k.reg.fields.Grade)}</span>{statusPill(k.reg.fields.Status, k.reg.fields['Deposit Paid'])}</div>)}
+                  {kids.map((k) => <div key={k.reg.id} style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 4 }}><Link className="namelink" href={`/admin/camper/${k.reg.id}`}>{k.camper?.fields['Camper Name']}</Link><span className="muted">{shortGrade(k.reg.fields.Grade)}</span>{statusPill(k.reg.fields.Status, k.reg.fields['Deposit Paid'])}</div>)}
                 </td>
                 <td style={{ whiteSpace: 'nowrap' }}>{live.length ? <>{nis(paid)}<div style={{ fontSize: 12, fontWeight: 700, color: owes > 0 ? '#A1201A' : '#17663D' }}>{owes > 0 ? `owes ${nis(owes)}` : 'paid in full'}</div></> : <span className="muted">—</span>}</td>
                 <td>
                   <form action={saveFamilyNotes} style={{ display: 'flex', gap: 6 }}>
                     <input type="hidden" name="family" value={fam.id} />
                     <input name="notes" defaultValue={f.Notes || ''} placeholder="Notes" style={{ minWidth: 160, padding: 6, borderRadius: 8, border: '1px solid var(--field)' }} />
-                    <button className="btn btn-ghost btn-sm">Save</button>
+                    <SubmitButton className="btn btn-ghost btn-sm">Save</SubmitButton>
                   </form>
                 </td>
               </tr>

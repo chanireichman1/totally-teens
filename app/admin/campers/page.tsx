@@ -36,9 +36,9 @@ export default async function Campers({ searchParams }: { searchParams: Promise<
         <section key={g.id} className={`card${gi ? ' print-break' : ''}`} style={{ padding: 0 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '18px 22px 4px', gap: 14, flexWrap: 'wrap' }}>
             <div><span className="print-only" style={{ fontSize: 12, color: '#666' }}>Totally Teens · {season.fields.Season}</span>
-              <h2 style={{ margin: 0 }}>{g.name} <span className="muted" style={{ fontSize: 16 }}>· {g.rows.length} {g.rows.length === 1 ? 'girl' : 'girls'}</span></h2></div>
+              <h2 style={{ margin: 0 }}>{g.id !== 'none' ? <Link href={`/bunk/${g.id}`} className="tlink" title="Open the bunk page parents see">{g.name}</Link> : g.name} <span className="muted" style={{ fontSize: 16 }}>· {g.rows.length} {g.rows.length === 1 ? 'girl' : 'girls'}</span></h2></div>
             <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap' }}>
-              {g.staff.map(({ person }) => <span key={person?.id} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}><span className="no-print"><Avatar name={person?.fields['Full Name']} photo={staffPhoto(person?.fields, 80)} size={34} /></span><span><b>{person?.fields['Full Name']}</b><br />{tel(person?.fields.Phone)}</span></span>)}
+              {g.staff.map(({ person }) => <span key={person?.id} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}><span className="no-print"><Avatar name={person?.fields['Full Name']} photo={staffPhoto(person?.fields, 80)} size={34} /></span><span><Link className="namelink" href={`/admin/staff/${person?.id}`}>{person?.fields['Full Name']}</Link><br />{tel(person?.fields.Phone)}</span></span>)}
               {g.id !== 'none' && !g.staff.length && <span className="muted" style={{ fontSize: 13 }}>No counselors yet</span>}
             </div>
           </div>
