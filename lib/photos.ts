@@ -33,3 +33,9 @@ export function photoUrl(publicId: string, width = 900) {
     transformation: [{ width, crop: 'limit', quality: 'auto', fetch_format: 'auto' }],
   });
 }
+
+/** A staff member's picture: her uploaded photo (signed link), else an outside link, else nothing (initials show). */
+export function staffPhoto(f: { 'Photo ID'?: string; 'Photo URL'?: string } | undefined, width = 320) {
+  if (f?.['Photo ID'] && cloudinaryReady()) { cfg(); return cloudinary.url(f['Photo ID'], { type: 'authenticated', sign_url: true, secure: true, transformation: [{ width, height: width, crop: 'fill', gravity: 'face', quality: 'auto', fetch_format: 'auto' }] }); }
+  return f?.['Photo URL'] || undefined;
+}

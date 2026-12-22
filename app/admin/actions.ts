@@ -170,7 +170,20 @@ export async function updateStaffProfile(fd: FormData) {
   await director();
   const id = s(fd, 'staff');
   if (!isId(id)) return;
-  await update('Staff', id, { 'Bio for Parents': s(fd, 'bio'), 'Photo URL': s(fd, 'photo') || null, Phone: s(fd, 'phone') });
+  const fields: Record<string, any> = {};
+  const map: [string, string][] = [['name', 'Full Name'], ['phone', 'Phone'], ['bio', 'Bio for Parents'], ['school', 'School / Seminary'], ['notes', 'Director Notes'], ['tshirt', 'T-shirt Size'], ['sweat', 'Sweatshirt Size'], ['email', 'Login Email']];
+  for (const [k, f] of map) if (fd.has(k)) fields[f] = s(fd, k) || null;
+  if (fd.has('birth')) fields['Birth Date'] = s(fd, 'birth') || null;
+  if (fd.has('goodat')) fields['Good At'] = fd.getAll('goodat').map(String).filter(Boolean);
+  if (fields['Full Name'] === null) delete fields['Full Name'];
+  await update('Staff', id, fields);
+  refresh();
+}
+
+export async function setStaffPhoto(staffId: string, publicId: string) {
+  await director();
+  if (!isId(staffId) || !/^totally-teens\/staff\/[\w\-\/]+$/.test(publicId)) throw new Error('Bad photo');
+  await update('Staff', staffId, { 'Photo ID': publicId });
   refresh();
 }
 

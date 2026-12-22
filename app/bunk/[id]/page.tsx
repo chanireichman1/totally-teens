@@ -1,3 +1,4 @@
+import { staffPhoto } from '@/lib/photos';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import PortalHeader from '@/components/PortalHeader';
@@ -92,7 +93,7 @@ export default async function BunkPage({ params }: { params: Promise<{ id: strin
               {staff.length === 0 && <p className="muted" style={{ margin: 0 }}>Coming soon.</p>}
               {staff.map((c) => (
                 <div key={c.id} style={{ display: 'flex', gap: 14, alignItems: 'center' }}>
-                  <Avatar name={c.fields['Full Name']} photo={c.fields['Photo URL']} size={64} />
+                  <Avatar name={c.fields['Full Name']} photo={staffPhoto(c.fields, 160)} size={64} />
                   <div>
                     <strong style={{ fontSize: 16 }}>{c.fields['Full Name']}</strong>
                     {c.fields['Bio for Parents'] && <p style={{ margin: '2px 0 0', fontSize: 14, lineHeight: 1.5, color: 'var(--ink2)' }}>{c.fields['Bio for Parents']}</p>}

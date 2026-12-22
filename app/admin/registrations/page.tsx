@@ -1,132 +1,78 @@
+import Link from 'next/link';
 import AutoSelect from '@/components/AutoSelect';
-import { seasonRegistrations } from '@/lib/admin';
-import { GRADES, shortGrade, byIds } from '@/lib/data';
+import RecordPayment from '@/components/RecordPayment';
+import PrintButton from '@/components/PrintButton';
+import { seasonRegistrations, medical } from '@/lib/admin';
+import { GRADES, shortGrade } from '@/lib/data';
 import { statusPill } from '@/components/StatusSteps';
-import { recordPayment, setRegistration } from '../actions';
-import { nis } from '@/lib/format';
+import { setRegistration } from '../actions';
+import { nis, fmtDate } from '@/lib/format';
 
-export default async function Registrations({ searchParams }: { searchParams: Promise<{ grade?: string; status?: string; q?: string; view?: string }> }) {
+// Used during registration: every application, newest first, with payment and bunk actions.
+export default async function Applications({ searchParams }: { searchParams: Promise<{ grade?: string; status?: string; q?: string }> }) {
   const sp = await searchParams;
   const data = await seasonRegistrations();
   if (!data) return <h1 className="page-title">No active season</h1>;
   const { season, rows, bunks } = data;
-  const view = sp.view || 'current';
-  const tabs = (
-    <div className="tabs" style={{ alignSelf: 'flex-start' }}>
-      <a href="?view=current" className={view === 'current' ? 'on' : ''}>Current campers</a>
-      <a href="?view=all" className={view === 'all' ? 'on' : ''}>All applications</a>
-    </div>
-  );
-  if (view === 'current') {
-    const counselors = await byIds('Staff', bunks.flatMap((b) => b.fields.Counselors || []));
-    const inRows = rows.filter((r) => r.reg.fields.Status === 'In');
-    const groups = [...bunks.sort((a, b) => String(a.fields['Bunk Name']).localeCompare(String(b.fields['Bunk Name']))).map((b) => ({ id: b.id, name: b.fields['Bunk Name'] as string, staff: counselors.filter((c) => (b.fields.Counselors || []).includes(c.id)), rows: inRows.filter((r) => r.bunk?.id === b.id) })),
-      { id: 'none', name: 'Not in a bunk yet', staff: [], rows: inRows.filter((r) => !r.bunk) }].filter((g) => g.id !== 'none' || g.rows.length);
-    const tel = (p?: string) => (p ? <a href={`tel:${String(p).replace(/[^\d+]/g, '')}`}>{p}</a> : <span className="muted">—</span>);
-    return (
-      <>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-          <h1 className="page-title" style={{ fontSize: 40 }}>Campers</h1>{tabs}
-        </div>
-        <p className="muted" style={{ margin: 0 }}>{inRows.length} girls are in for {season.fields.Season}. Girls whose deposit is still pending are under All applications.</p>
-        {groups.map((g) => (
-          <section key={g.id} className="card" style={{ padding: 0 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', padding: '18px 22px 0', gap: 10, flexWrap: 'wrap' }}>
-              <h2 style={{ margin: 0 }}>{g.name} <span className="muted" style={{ fontSize: 16 }}>· {g.rows.length} {g.rows.length === 1 ? "girl" : "girls"}</span></h2>
-              <span className="muted" style={{ fontSize: 14 }}>{g.staff.map((c) => `${c.fields['Full Name']} ${c.fields.Phone || ''}`).join(' · ') || (g.id === 'none' ? 'Set a bunk under All applications' : 'No counselors yet')}</span>
-            </div>
-            <div className="tbl-wrap"><table className="tbl">
-              <thead><tr><th>#</th><th>CAMPER</th><th>GRADE</th><th>SCHOOL</th><th>MOTHER</th><th>FATHER</th><th>MEDICAL</th><th>T-SHIRT</th><th>OWES</th></tr></thead>
-              <tbody>{g.rows.sort((a, b) => String(a.camper?.fields['Camper Name']).localeCompare(String(b.camper?.fields['Camper Name']))).map(({ reg, camper, family }, i) => {
-                const med = String(camper?.fields['Allergies / Medical Info'] || '').trim();
-                const hasMed = med && !/^(none|no|n\/a|bh none|none bh|none\.?)$/i.test(med);
-                return (
-                  <tr key={reg.id}>
-                    <td className="muted">{i + 1}</td>
-                    <td style={{ fontWeight: 700 }}>{camper?.fields['Camper Name']}</td>
-                    <td>{shortGrade(reg.fields.Grade)}</td>
-                    <td>{camper?.fields.School || <span className="muted">—</span>}</td>
-                    <td>{tel(family?.fields['Mother Phone'])}</td>
-                    <td>{tel(family?.fields['Father Phone'])}</td>
-                    <td>{hasMed ? <span className="pill pill-red" title={med}>{med.length > 30 ? med.slice(0, 30) + '…' : med}</span> : <span className="muted">None</span>}</td>
-                    <td>{camper?.fields['T-shirt Size'] || <span className="muted">—</span>}</td>
-                    <td style={{ fontWeight: 700, color: (reg.fields.Balance || 0) > 0 ? '#A1201A' : '#17663D', whiteSpace: 'nowrap' }}>{(reg.fields.Balance || 0) > 0 ? nis(reg.fields.Balance) : 'Paid'}</td>
-                  </tr>
-                );
-              })}</tbody>
-            </table></div>
-            {g.rows.length === 0 && <p className="muted" style={{ padding: '0 22px 18px' }}>No girls in this bunk yet.</p>}
-          </section>
-        ))}
-      </>
-    );
-  }
+  const deposit = season.fields['Deposit Per Girl'] || 500;
+  const q = (sp.q || '').toLowerCase().trim();
   const shown = rows.filter((r) =>
     (!sp.grade || r.reg.fields.Grade === sp.grade) &&
-    (!sp.status || (sp.status === 'pending' ? r.reg.fields.Status === 'Application submitted' : r.reg.fields.Status === sp.status)) &&
-    (!sp.q || `${r.camper?.fields['Camper Name']} ${r.family?.fields['Family Name']}`.toLowerCase().includes(sp.q.toLowerCase())));
+    (!sp.status ? r.reg.fields.Status !== 'Cancelled' : sp.status === 'pending' ? !r.reg.fields['Deposit Paid'] && r.reg.fields.Status !== 'Cancelled' : sp.status === 'all' ? true : r.reg.fields.Status === sp.status) &&
+    (!q || `${r.camper?.fields['Camper Name']} ${r.family?.fields['Family Name']} ${r.family?.fields['Mother Phone']} ${r.family?.fields['Father Phone']}`.toLowerCase().includes(q)));
+  const counts = { all: rows.filter((r) => r.reg.fields.Status !== 'Cancelled').length, pending: rows.filter((r) => !r.reg.fields['Deposit Paid'] && r.reg.fields.Status !== 'Cancelled').length, in: rows.filter((r) => r.reg.fields.Status === 'In').length, cancelled: rows.filter((r) => r.reg.fields.Status === 'Cancelled').length };
+  const link = (status?: string) => `?${new URLSearchParams({ ...(sp.grade ? { grade: sp.grade } : {}), ...(q ? { q } : {}), ...(status ? { status } : {}) })}`;
+  const statusTabs: [string | undefined, string, number][] = [[undefined, 'All', counts.all], ['pending', 'Deposit pending', counts.pending], ['In', 'In', counts.in], ['Cancelled', 'Cancelled', counts.cancelled]];
 
   return (
     <>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-        <h1 className="page-title" style={{ fontSize: 40 }}>Campers</h1>{tabs}
+      <div className="ahead">
+        <div><span className="script">During registration</span><h1>Applications</h1><p>Every girl who applied for {season.fields.Season}. Record deposits here; once she&apos;s in, she moves to <Link href="/admin/campers" style={{ fontWeight: 700 }}>Campers</Link>.</p></div>
+        <div className="acts"><PrintButton /><Link href="/register" className="btn btn-pink btn-sm no-print">+ Add an application</Link></div>
       </div>
-      <form className="card" style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'flex-end', padding: '18px 22px' }}>
- <input type="hidden" name="view" value="all" />
-        <label className="f">Search<input name="q" defaultValue={sp.q} placeholder="Name or family" /></label>
-        <label className="f">Grade<select name="grade" defaultValue={sp.grade || ''}><option value="">All grades</option>{GRADES.map((g) => <option key={g} value={g}>{shortGrade(g)}</option>)}</select></label>
-        <label className="f">Status<select name="status" defaultValue={sp.status || ''}><option value="">All</option><option value="pending">Deposit pending</option><option value="In">In</option><option value="Cancelled">Cancelled</option></select></label>
-        <button className="btn btn-navy btn-sm">Filter</button>
-        <span className="muted" style={{ marginLeft: 'auto' }}>{shown.length} of {rows.length}</span>
-      </form>
+      <div className="print-only"><b>Totally Teens · {season.fields.Season} · Applications</b> · printed {new Date().toLocaleDateString('en-GB')}</div>
+
+      <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between' }}>
+        <div className="tabs">{statusTabs.map(([v, l, n]) => <a key={l} href={link(v)} className={(sp.status || undefined) === v ? 'on' : ''}>{l} <span className="muted">{n}</span></a>)}</div>
+        <form className="filters" style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          {sp.status && <input type="hidden" name="status" value={sp.status} />}
+          <input name="q" defaultValue={sp.q} placeholder="Name, family or phone" style={{ padding: '9px 12px', borderRadius: 10, border: '1px solid var(--field)', width: 220 }} />
+          <select name="grade" defaultValue={sp.grade || ''} style={{ padding: '9px 12px', borderRadius: 10, border: '1px solid var(--field)' }}><option value="">All grades</option>{GRADES.map((g) => <option key={g} value={g}>{shortGrade(g)}</option>)}</select>
+          <button className="btn btn-navy btn-sm">Filter</button>
+          {(q || sp.grade) && <a href={link(sp.status)} className="muted" style={{ fontSize: 13 }}>Clear</a>}
+        </form>
+      </div>
 
       <section className="card" style={{ padding: 0 }}>
-        <div className="tbl-wrap"><table className="tbl">
-          <thead><tr><th>CAMPER</th><th>FAMILY</th><th>GRADE</th><th>STATUS</th><th>PAID / BALANCE</th><th>BUNK</th><th>PAYMENT</th></tr></thead>
-          <tbody>{shown.map(({ reg, camper, family, bunk }) => {
+        <div className="tbl-wrap" style={{ overflow: 'visible' }}><table className="tbl">
+          <thead><tr><th>#</th><th>CAMPER</th><th>GRADE</th><th>PARENTS</th><th>APPLIED</th><th>STATUS</th><th>PAID</th><th>BUNK</th><th className="no-print"></th></tr></thead>
+          <tbody>{shown.map(({ reg, camper, family, bunk }, i) => {
             const f = reg.fields;
+            const med = medical(camper?.fields['Allergies / Medical Info']);
             return (
               <tr key={reg.id}>
-                <td>
-                  <details><summary style={{ fontWeight: 700, cursor: 'pointer' }}>{camper?.fields['Camper Name']}</summary>
-                    <div style={{ fontSize: 13, lineHeight: 1.6, padding: '8px 0', maxWidth: 320 }}>
-                      <div><b>School:</b> {camper?.fields.School || '—'}</div>
-                      <div><b>Medical:</b> {camper?.fields['Allergies / Medical Info'] || '—'}</div>
-                      <div><b>Kupah / doctor:</b> {camper?.fields['Kupat Cholim'] || '—'} · {camper?.fields['Doctor Name and Number'] || '—'}</div>
-                      <div><b>T.Z.:</b> {camper?.fields['T.Z. Number'] || '—'}</div>
-                      <div><b>Emergency:</b> {camper?.fields['Emergency Contact Name and Relationship'] || '—'} {camper?.fields['Emergency Contact Phone'] || ''}</div>
-                      <div><b>Sizes:</b> T {camper?.fields['T-shirt Size'] || '—'} · S {camper?.fields['Sweatshirt Size'] || '—'}</div>
-                      <div><b>{f['New or Returning']}</b> · submitted {String(f['Submitted At'] || reg.createdTime).slice(0, 10)}</div>
-                      <form action={setRegistration} style={{ marginTop: 8, display: 'flex', gap: 6 }}><input type="hidden" name="reg" value={reg.id} /><input name="notes" defaultValue={f['Admin Notes'] || ''} placeholder="Notes" style={{ flex: 1, padding: 6, borderRadius: 8, border: '1px solid var(--field)' }} /><button className="btn btn-ghost btn-sm">Save</button></form>
-                    </div>
-                  </details>
-                </td>
-                <td>{family?.fields['Family Name']}<div className="muted" style={{ fontSize: 12 }}>{family?.fields['Mother Phone']}</div></td>
+                <td className="muted">{i + 1}</td>
+                <td><Link className="namelink" href={`/admin/camper/${reg.id}`}>{camper?.fields['Camper Name']}</Link>
+                  <div style={{ display: 'flex', gap: 4, marginTop: 3 }}>{f['New or Returning'] === 'Returning' ? <span className="chip pink">Returning</span> : <span className="chip">New</span>}{med && <span className="pill pill-red" style={{ fontSize: 11, padding: '2px 8px' }} title={med}>Medical</span>}</div></td>
                 <td>{shortGrade(f.Grade)}</td>
+                <td style={{ fontSize: 13 }}>{family?.fields['Family Name']}<div className="muted">{family?.fields['Mother Phone'] || family?.fields['Father Phone']}</div></td>
+                <td className="muted" style={{ fontSize: 13, whiteSpace: 'nowrap' }}>{fmtDate(String(f['Submitted At'] || reg.createdTime).slice(0, 10))}</td>
                 <td>{statusPill(f.Status, f['Deposit Paid'])}</td>
-                <td style={{ whiteSpace: 'nowrap' }}>{nis(f['Amount Paid'])}<div className="muted" style={{ fontSize: 12 }}>owes {nis(f.Balance)}</div></td>
+                <td style={{ whiteSpace: 'nowrap', fontSize: 13 }}><b>{nis(f['Amount Paid'])}</b><div className="muted">{(f.Balance || 0) > 0 ? `owes ${nis(f.Balance)}` : 'paid in full'}</div></td>
                 <td>
-                  <form action={setRegistration} style={{ display: 'flex', gap: 6 }}>
-                    <input type="hidden" name="reg" value={reg.id} />
-                    <AutoSelect name="bunk" defaultValue={bunk?.id || ''} style={{ padding: 6, borderRadius: 8, border: '1px solid var(--field)' }} aria-label="Bunk">
-                      <option value="">—</option>{bunks.map((b) => <option key={b.id} value={b.id}>{b.fields['Bunk Name']}</option>)}
+                  <span className="print-only">{bunk?.fields['Bunk Name'] || '—'}</span>
+                  <form action={setRegistration} className="no-print"><input type="hidden" name="reg" value={reg.id} />
+                    <AutoSelect name="bunk" defaultValue={bunk?.id || ''} style={{ padding: 6, borderRadius: 8, border: '1px solid var(--field)', maxWidth: 150 }} aria-label="Bunk">
+                      <option value="">No bunk</option>{bunks.map((b) => <option key={b.id} value={b.id}>{b.fields['Bunk Name']}</option>)}
                     </AutoSelect>
                   </form>
                 </td>
-                <td>
-                  <form action={recordPayment} style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                    <input type="hidden" name="reg" value={reg.id} />
-                    <select name="type" defaultValue={f['Deposit Paid'] ? 'Balance' : 'Deposit'} style={{ padding: 6, borderRadius: 8, border: '1px solid var(--field)' }}><option>Deposit</option><option>Balance</option></select>
-                    <input name="amount" type="number" placeholder={f['Deposit Paid'] ? String(f.Balance || '') : String(season.fields['Deposit Per Girl'] || '')} style={{ width: 80, padding: 6, borderRadius: 8, border: '1px solid var(--field)' }} />
-                    <select name="method" style={{ padding: 6, borderRadius: 8, border: '1px solid var(--field)' }}><option>Cash</option><option>Online</option><option>Bank transfer</option><option>Bit</option><option>Check</option></select>
-                    <button className="btn btn-navy btn-sm">Record</button>
-                  </form>
-                </td>
+                <td className="no-print" style={{ textAlign: 'right' }}>{f.Status !== 'Cancelled' && <RecordPayment reg={reg} deposit={deposit} label={f['Deposit Paid'] ? undefined : 'Record deposit'} />}</td>
               </tr>
             );
           })}</tbody>
         </table></div>
-        {shown.length === 0 && <p className="muted" style={{ padding: 24 }}>No registrations match.</p>}
+        {shown.length === 0 && <p className="muted" style={{ padding: 24 }}>No applications match.</p>}
       </section>
     </>
   );

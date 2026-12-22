@@ -32,7 +32,7 @@ export default async function Budget({ searchParams }: { searchParams: Promise<{
         <div className="kpi"><span className="muted" style={label}>Expected income</span><b>{income.toLocaleString()}</b><span className="muted" style={label}>{nis(collected)} collected</span></div>
         <div className="kpi"><span className="muted" style={label}>Planned costs</span><b>{costs.toLocaleString()}</b><span className="muted" style={label}>{nis(spent)} already spent</span></div>
         <div className="kpi"><span className="muted" style={label}>Expected profit</span><b style={{ color: profit < 0 ? '#A1201A' : undefined }}>{profit.toLocaleString()}</b><span className="muted" style={label}>{income ? Math.round((profit / income) * 100) : 0}% of income</span></div>
-        <div className="kpi"><span className="muted" style={label}>Cost per girl</span><b>{perGirl.toLocaleString()}</b><span className="muted" style={label}>NIS</span></div>
+        <div className="kpi"><span className="muted" style={label}>Cost per girl</span><b>{nis(perGirl)}</b><span className="muted" style={label}>per girl who is in</span></div>
       </div>
 
       <div className="row">

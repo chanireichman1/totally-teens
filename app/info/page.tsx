@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { getActiveSeason, getFaq } from '@/lib/data';
+import { getActiveSeason, getFaq, type Season } from '@/lib/data';
 import { fmtDate, nis } from '@/lib/format';
 import SiteFooter from '@/components/SiteFooter';
 import '../home.css';
@@ -8,8 +8,8 @@ export const revalidate = 300;
 
 /** Everything a parent needs to know, in one place. Text comes from Airtable (Seasons → Camp Details, and the FAQ table). */
 export default async function CampInfo() {
-  const season = await getActiveSeason();
-  const s = season?.fields;
+  let s: Season | undefined;
+  try { s = (await getActiveSeason())?.fields; } catch { s = undefined; /* Airtable not reachable (e.g. local build) */ }
   const faq = await getFaq();
   // Camp Details: a heading line followed by its paragraph, blocks separated by a blank line.
   const blocks = String(s?.['Camp Details'] || '').split(/\n\s*\n/).map((b) => b.trim()).filter(Boolean).map((b) => {

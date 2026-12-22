@@ -22,7 +22,7 @@ export default async function Shopping() {
       <h1 className="page-title" style={{ fontSize: 40 }}>Shopping list</h1>
       <div className="kpis">
         {STATUSES.map((st) => <div key={st} className="kpi"><span className="muted" style={{ fontSize: 13, fontWeight: 700 }}>{st}</span><b>{items.filter((i) => (i.fields.Status || 'To buy') === st).length}</b></div>)}
-        <div className="kpi"><span className="muted" style={{ fontSize: 13, fontWeight: 700 }}>Budget</span><b>{total.toLocaleString()}</b><span className="muted" style={{ fontSize: 13, fontWeight: 700 }}>NIS · {nis(left)} not arrived</span></div>
+        <div className="kpi"><span className="muted" style={{ fontSize: 13, fontWeight: 700 }}>Budget</span><b>{nis(total)}</b><span className="muted" style={{ fontSize: 13, fontWeight: 700 }}>{nis(left)} not arrived</span></div>
       </div>
 
       <form action={saveItem} className="card" style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'flex-end', padding: '18px 22px' }}>
