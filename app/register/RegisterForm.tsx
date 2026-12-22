@@ -1,5 +1,5 @@
 'use client';
-import { useActionState, useState } from 'react';
+import { useActionState, useRef, useState } from 'react';
 import { submitApplication } from './actions';
 
 export type Daughter = { id?: string; first: string; last: string; school: string; medical: string; tshirt: string; sweat: string; grade: string; registered?: boolean; returning?: boolean; aged?: boolean };
@@ -22,18 +22,28 @@ export default function RegisterForm({ season, family, daughters: initial, retur
   const chosen = daughters.filter((d) => d.include && !d.registered);
   const price = (g: string) => (g.startsWith('8') ? season.beyond : g ? season.tt : 0);
   const total = chosen.reduce((a, d) => a + price(d.grade), 0);
+  const [step, setStep] = useState(1);
+  const box = useRef<HTMLDivElement>(null);
+  // Check the fields on this step before moving on.
+  const next = () => {
+    const els = Array.from(box.current?.querySelectorAll<HTMLInputElement>(`[data-step="${step}"] input, [data-step="${step}"] select, [data-step="${step}"] textarea`) || []);
+    for (const el of els) if (!el.checkValidity()) { el.reportValidity(); return; }
+    if (step === 2 && chosen.length === 0) { alert('Choose at least one daughter to register.'); return; }
+    setStep(step + 1); window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+  const STEPS = ['Family', 'Your daughters', 'Agree & send'];
 
   return (
-    <form action={action} className="page-body">
+    <form action={action} className="page-body" onKeyDown={(e) => { if (e.key === 'Enter' && step < 3 && (e.target as HTMLElement).tagName !== 'TEXTAREA') { e.preventDefault(); next(); } }}>
       <div>
         <h1 className="page-title">{season.name} application</h1>
         <p style={{ margin: '4px 0 0', fontSize: 17, color: 'var(--ink2)' }}>{returning ? 'Welcome back! Your details from last year are filled in.' : 'One form for your whole family. Add each daughter below.'}</p>
       </div>
-      <ol className="steps" style={{ maxWidth: 720 }}><li className="now">1 · Fill out application</li><li className="todo">2 · Pay deposit</li><li className="todo">3 · You&apos;re in!</li></ol>
+      <ol className="steps" style={{ maxWidth: 720 }}>{STEPS.map((l, i) => <li key={l} className={i + 1 < step ? 'done' : i + 1 === step ? 'now' : 'todo'} style={{ cursor: i + 1 < step ? 'pointer' : undefined }} onClick={() => i + 1 < step && setStep(i + 1)}>{i + 1} · {l}{i + 1 < step ? ' ✓' : ''}</li>)}</ol>
 
       <div className="row">
-        <div className="main-col">
-          <section className="card">
+        <div className="main-col" ref={box}>
+          <section className="card" data-step="1" style={{ display: step === 1 ? undefined : 'none' }}>
             <h2>Family details</h2>
             <div className="fgrid">
               <label className="f span2">Family last name<input name="familyName" defaultValue={family.familyName} required /></label>
@@ -48,6 +58,7 @@ export default function RegisterForm({ season, family, daughters: initial, retur
           </section>
 
           <input type="hidden" name="count" value={daughters.length} />
+          <div data-step="2" style={{ display: step === 2 ? 'flex' : 'none', flexDirection: 'column', gap: 24 }}>
           {daughters.map((d, i) => (
             <section key={i} className="card" style={{ display: 'flex', flexDirection: 'column', gap: 18, opacity: d.registered ? 0.7 : 1 }}>
               <input type="hidden" name={`d${i}_id`} value={d.id || ''} />
@@ -112,14 +123,19 @@ export default function RegisterForm({ season, family, daughters: initial, retur
             onClick={() => setDaughters((ds) => [...ds, { first: '', last: family.familyName, school: '', medical: '', tshirt: '', sweat: '', grade: '', include: true, open: true }])}>
             + Add another daughter
           </button>
+          </div>
 
-          <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+          <section className="card" data-step="3" style={{ display: step === 3 ? 'flex' : 'none', flexDirection: 'column', gap: 14 }}>
             <h2 style={{ margin: 0 }}>Agreements</h2>
             {season.details && <details><summary style={{ fontWeight: 700, cursor: 'pointer' }}>Read the camp details</summary><p style={{ whiteSpace: 'pre-line', lineHeight: 1.6 }}>{season.details}</p></details>}
             <label className="check"><input type="checkbox" name="agree" required /> I have read and agree to the camp details.</label>
             <label className="check"><input type="checkbox" name="trips" required /> I give permission for my daughters to attend trips and the overnight. I understand counselors are not responsible for any injury or illness during trips.</label>
             <label className="check"><input type="checkbox" name="rules" required /> My daughters will follow Bais Yaakov rules at camp.</label>
           </section>
+          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
+            {step > 1 ? <button type="button" className="btn btn-ghost" onClick={() => setStep(step - 1)}>‹ Back</button> : <span />}
+            {step < 3 && <button type="button" className="btn btn-pink" onClick={next}>Next: {STEPS[step]} ›</button>}
+          </div>
         </div>
 
         <aside className="side-col" style={{ position: 'sticky', top: 90 }}>
@@ -135,8 +151,8 @@ export default function RegisterForm({ season, family, daughters: initial, retur
               <span className="display" style={{ fontSize: 24, color: 'var(--yellow)' }}>{nis(season.deposit * chosen.length)}</span>
             </div>
             {state?.error && <p className="notice notice-err" style={{ margin: 0 }}>{state.error}</p>}
-            <button className="btn btn-pink" disabled={pending}>{pending ? 'Sending…' : 'Submit application'}</button>
-            <p style={{ margin: 0, fontSize: 13, lineHeight: 1.5, color: '#C9CFE6' }}>Next you&apos;ll pay the deposit online or arrange cash. The balance is due before camp.</p>
+            {step === 3 ? <button className="btn btn-pink" disabled={pending}>{pending ? 'Sending…' : 'Submit application'}</button> : <button type="button" className="btn btn-pink" onClick={next}>Next: {STEPS[step]} ›</button>}
+            <p style={{ margin: 0, fontSize: 13, lineHeight: 1.5, color: '#C9CFE6' }}>Step {step} of 3. After you send it you&apos;ll pay the deposit online or arrange cash. The balance is due before camp.</p>
           </div>
         </aside>
       </div>

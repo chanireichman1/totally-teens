@@ -1,5 +1,6 @@
 'use server';
 import { revalidatePath } from 'next/cache';
+import { redirect } from 'next/navigation';
 import { create, update, get, byIds, list } from '@/lib/airtable';
 import { getActiveSeason, getViewer } from '@/lib/data';
 
@@ -65,6 +66,27 @@ export async function saveActivity(fd: FormData) {
   if (!fields.Activity) throw new Error('Activity name is required');
   const id = s(fd, 'id');
   if (isId(id)) await update('Schedule', id, fields); else await create('Schedule', fields);
+  refresh();
+  const back = s(fd, 'back');
+  if (back.startsWith('/admin/schedule')) redirect(back);
+}
+
+/** Day plan: add an activity straight onto a day. */
+export async function quickActivity(fd: FormData) {
+  await director();
+  const season = await getActiveSeason();
+  const date = s(fd, 'date');
+  if (!season || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !s(fd, 'activity')) throw new Error('Title and day are required');
+  await create('Schedule', { Activity: s(fd, 'activity'), Date: date, Start: s(fd, 'start'), End: s(fd, 'end'), Type: s(fd, 'type') || 'Regular day', 'Planning Status': 'Confirmed', Season: [season.id] });
+  refresh();
+}
+
+/** Day plan: put an idea on a day. */
+export async function scheduleIdea(fd: FormData) {
+  await director();
+  const id = s(fd, 'id'), date = s(fd, 'date');
+  if (!isId(id) || !/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error('Bad input');
+  await update('Schedule', id, { Date: date, 'Planning Status': 'Maybe' });
   refresh();
 }
 

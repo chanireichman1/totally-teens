@@ -1,9 +1,11 @@
 import Link from 'next/link';
+import { SubmitButton } from '@/components/Feedback';
 import { getActiveSeason, listSeasons, GRADES, shortGrade } from '@/lib/data';
 import { seasonLinked } from '@/lib/admin';
 import { seasonBudget } from '@/lib/budget';
 import ScheduleBoard, { type BoardItem } from '@/components/ScheduleBoard';
 import { saveActivity, copyScheduleFrom, duplicateActivity, saveTask, saveItem, saveExpense } from '../actions';
+import DayPlan from './DayPlan';
 import { dayLabel, nis } from '@/lib/format';
 
 const TYPES = ['Regular day', 'Trip day', 'Theme day', 'Overnight', 'Evening event'];
@@ -28,7 +30,7 @@ function campWeeks(starts: (string | undefined)[], ends: (string | undefined)[])
   return weeks;
 }
 
-export default async function Schedule({ searchParams }: { searchParams: Promise<{ edit?: string; new?: string }> }) {
+export default async function Schedule({ searchParams }: { searchParams: Promise<{ edit?: string; new?: string; view?: string; day?: string }> }) {
   const sp = await searchParams;
   const season = await getActiveSeason();
   if (!season) return <h1 className="page-title">No active season</h1>;
@@ -52,38 +54,51 @@ export default async function Schedule({ searchParams }: { searchParams: Promise
   const prev = others.filter((x) => x.id !== season.id && (x.fields.Schedule || []).length);
   const total = items.reduce((a, i) => a + (budget?.perActivity(i.id) || 0), 0);
 
+  const view = sp.view === 'calendar' ? 'calendar' : 'day';
+  const campDays = weeks.flat().filter((d) => d >= ([season.fields['TT Start'], season.fields['Beyond Start']].filter(Boolean).sort()[0] || '') && d <= ([season.fields['TT End'], season.fields['Beyond End']].filter(Boolean).sort().reverse()[0] || '9'));
+  const todayIso = iso(new Date());
+  const day = sp.day && campDays.includes(sp.day) ? sp.day : campDays.find((d) => d >= todayIso) || campDays[0];
+  const close = `/admin/schedule?${new URLSearchParams({ ...(view === 'calendar' ? { view } : {}), ...(day && view === 'day' ? { day } : {}) })}`;
+  const plan = items.map((i) => ({
+    id: i.id, title: i.fields.Activity as string, date: (i.fields.Date || null) as string | null, start: i.fields.Start, end: i.fields.End, type: i.fields.Type, who: i.fields.Who || [], planning: i.fields['Planning Status'],
+    parents: i.fields['Notes for Parents'], cost: budget?.perActivity(i.id) || 0,
+    tasks: linked(tasks, i.id).map((t) => ({ id: t.id, name: t.fields.Task as string, done: t.fields.Status === 'Done', due: t.fields.Due, owner: t.fields.Owner })),
+    shop: linked(shopping, i.id).map((x) => ({ id: x.id, name: x.fields.Item as string, status: (x.fields.Status || 'To buy') as string })),
+  }));
+
   return (
     <>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
-        <div>
-          <h1 className="page-title" style={{ fontSize: 40 }}>Schedule</h1>
-          <p className="muted" style={{ margin: '4px 0 0' }}>Drag activities between days. Click one to edit it, its tasks, shopping and costs. Changes show on bunk pages right away.</p>
-        </div>
-        <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
-          <span className="pill pill-blue">Activities cost {nis(total)}</span>
+      <div className="ahead">
+        <div><span className="script">{name}</span><h1>Schedule</h1>
+          <p>{view === 'day' ? 'Each camp day is a list of activities. Every activity carries its own tasks and shopping, so you can see at a glance what is ready.' : 'Drag activities between days. Click one to edit it.'}</p></div>
+        <div className="acts">
+          <span className="pill pill-pink">Activities cost {nis(total)}</span>
           {prev.length > 0 && items.length === 0 && (
             <form action={copyScheduleFrom} style={{ display: 'flex', gap: 8 }}>
               <select name="season" style={{ padding: 10, borderRadius: 10, border: '1px solid var(--field)' }}>{prev.map((o) => <option key={o.id} value={o.id}>{o.fields.Season}</option>)}</select>
               <button className="btn btn-ghost">Copy last year&apos;s schedule</button>
             </form>
           )}
-          <Link href="/admin/schedule?new=idea" scroll={false} className="btn btn-pink">New activity</Link>
+          <div className="tabs"><a href={`/admin/schedule${day ? `?day=${day}` : ''}`} className={view === 'day' ? 'on' : ''}>Day by day</a><a href="/admin/schedule?view=calendar" className={view === 'calendar' ? 'on' : ''}>Calendar</a></div>
         </div>
       </div>
 
-      {weeks.length === 0 ? <p className="card muted">Set the camp dates in Seasons &amp; settings to see the calendar.</p> : (
-        <ScheduleBoard weeks={weeks} items={board} editId={edit?.id} today={iso(new Date())} first={[season.fields['TT Start'], season.fields['Beyond Start']].filter(Boolean).sort()[0] || ''} last={[season.fields['TT End'], season.fields['Beyond End']].filter(Boolean).sort().reverse()[0] || ''} />
+      {weeks.length === 0 ? <p className="card muted">Set the camp dates in Settings to see the schedule.</p> : view === 'day' ? (
+        <DayPlan days={campDays} day={day!} items={plan} today={todayIso} />
+      ) : (
+        <ScheduleBoard weeks={weeks} items={board} editId={edit?.id} today={todayIso} first={[season.fields['TT Start'], season.fields['Beyond Start']].filter(Boolean).sort()[0] || ''} last={[season.fields['TT End'], season.fields['Beyond End']].filter(Boolean).sort().reverse()[0] || ''} />
       )}
 
       {open && (
         <>
-          <Link href="/admin/schedule" scroll={false} aria-label="Close" style={{ position: 'fixed', inset: 0, background: 'rgba(20,28,74,.25)', zIndex: 39 }} />
+          <Link href={close} scroll={false} aria-label="Close" style={{ position: 'fixed', inset: 0, background: 'rgba(20,28,74,.25)', zIndex: 39 }} />
           <aside className="drawer" key={edit?.id || sp.new}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <h2 style={{ margin: 0 }}>{edit ? 'Edit activity' : 'New activity'}</h2>
-              <Link href="/admin/schedule" scroll={false} className="btn btn-ghost btn-sm">Close</Link>
+              <Link href={close} scroll={false} className="btn btn-ghost btn-sm">Close</Link>
             </div>
             <form action={saveActivity} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+              <input type="hidden" name="back" value={close} />
               <input type="hidden" name="id" value={edit?.id || ''} />
               <label className="f">Title<input name="activity" defaultValue={e.Activity} required autoFocus={!edit} /></label>
               <div className="fgrid">
@@ -103,7 +118,7 @@ export default async function Schedule({ searchParams }: { searchParams: Promise
               <label className="f">Notes for parents<textarea name="parents" rows={3} defaultValue={e['Notes for Parents']} /></label>
               <label className="f">Staff-only notes<textarea name="staffNotes" rows={2} defaultValue={e['Staff Notes']} /></label>
               <label className="check" style={{ fontSize: 14 }}><input type="checkbox" name="reminder" defaultChecked={!!e['Post Reminder Day Before']} /> Remind parents the day before</label>
-              <div style={{ display: 'flex', gap: 8 }}><button className="btn btn-pink">Save</button></div>
+              <div style={{ display: 'flex', gap: 8 }}><SubmitButton className="btn btn-pink" done="Activity saved">Save</SubmitButton></div>
             </form>
 
             {edit && (() => {

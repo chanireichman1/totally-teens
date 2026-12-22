@@ -5,11 +5,13 @@ import PhotoUploader from '@/components/PhotoUploader';
 import { ApplyForm, BunkUpdateForm } from './StaffForms';
 import { getActiveSeason, getViewer, byIds, list, announcementsFor, scheduleFor } from '@/lib/data';
 import { dayLabel, fmtDate } from '@/lib/format';
+import Avatar from '@/components/Avatar';
+import { staffPhoto } from '@/lib/photos';
 
 export const dynamic = 'force-dynamic';
 
 export default async function StaffPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
-  const { tab = 'campers' } = await searchParams;
+  const { tab = 'today' } = await searchParams;
   const v = await getViewer();
   if (!v) redirect('/sign-in');
   const season = await getActiveSeason();
@@ -81,11 +83,56 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
           <div><p className="script" style={{ margin: 0, fontSize: 28, color: 'var(--pink)' }}>welcome to staff!</p><h1 className="page-title">Hi {v.staff?.fields['Full Name']?.split(' ')[0] || v.name}</h1>
             <p style={{ margin: '4px 0 0', color: 'var(--ink2)' }}>{position || 'Director'} · {myBunks.map((b) => b.fields['Bunk Name']).join(', ') || 'No bunk assigned yet'} · {season.fields.Season}</p></div>
           <nav className="tabs" aria-label="Staff sections">
-            {[['campers', 'Campers'], ['staff', 'Staff'], ['schedule', 'Schedule']].map(([k, l]) => <a key={k} href={`?tab=${k}`} className={tab === k ? 'on' : ''}>{l}</a>)}
+            {[['today', 'Today'], ['campers', 'Campers'], ['staff', 'Staff'], ['schedule', 'Schedule']].map(([k, l]) => <a key={k} href={`?tab=${k}`} className={tab === k ? 'on' : ''}>{l}</a>)}
           </nav>
         </div>
         <div className="row">
           <div className="main-col">
+            {tab === 'today' && (() => {
+              const day = days.find((d) => d >= today);
+              const acts = day ? schedule.filter((x) => x.fields.Date === day) : [];
+              const myRegs = regsAll.filter((r) => myBunks.some((b) => (b.fields.Registrations || []).includes(r.id)));
+              const alerts = myRegs.map((r) => ({ r, c: campersAll.find((x) => (r.fields.Camper || []).includes(x.id)) }))
+                .filter(({ c }) => { const m = String(c?.fields['Allergies / Medical Info'] || '').trim(); return m && !/^(none|no|n\/a|bh none|none bh|none\.?)$/i.test(m); });
+              return (
+                <>
+                  <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' }}>
+                      <h2 style={{ margin: 0 }}>{day ? `${day === today ? 'Today' : 'Next camp day'} · ${dayLabel(day)}` : 'No camp days scheduled yet'}</h2>
+                      <a href="?tab=schedule" style={{ fontWeight: 700, fontSize: 14 }}>Whole schedule →</a>
+                    </div>
+                    {acts.map((x) => (
+                      <div key={x.id} className="daycard" style={{ display: 'grid', gridTemplateColumns: '100px 1fr', gap: 14 }}>
+                        <b style={{ color: 'var(--pink)' }}>{x.fields.Start}{x.fields.End ? `–${x.fields.End}` : ''}</b>
+                        <div><b style={{ fontSize: 16 }}>{x.fields.Activity}</b> <span className="muted" style={{ fontSize: 13 }}>· {(x.fields.Who || []).length ? (x.fields.Who as string[]).join(', ') : 'Everyone'}</span>
+                          {x.fields['Staff Notes'] && <p style={{ margin: '4px 0 0', fontSize: 14, whiteSpace: 'pre-line' }}><b>For staff:</b> {x.fields['Staff Notes']}</p>}
+                          {x.fields['Notes for Parents'] && <p className="muted" style={{ margin: '4px 0 0', fontSize: 13, whiteSpace: 'pre-line' }}>Parents were told: {x.fields['Notes for Parents']}</p>}
+                        </div>
+                      </div>
+                    ))}
+                  </section>
+                  <div className="row" style={{ gap: 20 }}>
+                    <section className="card" style={{ flex: '1 1 260px', display: 'flex', flexDirection: 'column', gap: 10 }}>
+                      <h2 style={{ margin: 0 }}>My bunk</h2>
+                      {myBunks.length === 0 ? <p className="muted" style={{ margin: 0 }}>No bunk assigned yet.</p> : myBunks.map((b) => (
+                        <p key={b.id} style={{ margin: 0 }}><b>{b.fields['Bunk Name']}</b> · {regsAll.filter((r) => (b.fields.Registrations || []).includes(r.id)).length} girls · <a href={`/bunk/${b.id}`}>bunk page</a></p>
+                      ))}
+                      {alerts.length > 0 && <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}><b style={{ fontSize: 13, color: '#A1201A' }}>MEDICAL — KEEP IN MIND</b>{alerts.map(({ r, c }) => <span key={r.id} style={{ fontSize: 14 }}><b>{c?.fields['Camper Name']}</b>: <span className="pill pill-red">{c?.fields['Allergies / Medical Info']}</span></span>)}</div>}
+                    </section>
+                    <section className="card" style={{ flex: '1 1 260px', display: 'flex', flexDirection: 'column', gap: 10 }}>
+                      <h2 style={{ margin: 0 }}>My team</h2>
+                      {[...team, ...directors].map((t) => (
+                        <div key={t.id} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                          <Avatar name={t.fields['Full Name']} photo={staffPhoto(t.fields, 96)} size={40} />
+                          <div><b>{t.fields['Full Name']}</b>{t.fields['Is Director'] ? <span className="muted"> · Director</span> : null}<br />{tel(t.fields.Phone)}</div>
+                        </div>
+                      ))}
+                    </section>
+                  </div>
+                </>
+              );
+            })()}
+
             {tab === 'campers' && (
               <>
                 {(seesAll ? mine : myBunks).length === 0 && <p className="card muted">You&apos;ll see your campers here once you have a bunk.</p>}
